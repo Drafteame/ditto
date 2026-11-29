@@ -34,7 +34,7 @@ func runDesktop(srv *server.Server, cfg server.Config, portFromFlag bool) {
 		if err := startDesktopServer(srv, portFromFlag); err != nil {
 			log.Fatalf("Failed to start server: %v", err)
 		}
-		printStartup(srv.Store.All(), srv.Port(), cfg.Target, cfg.MocksDir, cfg.HTTPS, srv.CertPath, true)
+		printStartup(srv.Store.All(), srv.Port(), srv.Info.Target, cfg.MocksDir, cfg.HTTPS, srv.CertPath, true)
 	}
 
 	app := &DittoApp{

@@ -22,7 +22,7 @@ func runDesktop(srv *server.Server, cfg server.Config, portFromFlag bool) {
 	if cfg.HTTPS {
 		scheme = "https"
 	}
-	printStartup(srv.Store.All(), srv.Port(), cfg.Target, cfg.MocksDir, cfg.HTTPS, srv.CertPath, true)
+	printStartup(srv.Store.All(), srv.Port(), srv.Info.Target, cfg.MocksDir, cfg.HTTPS, srv.CertPath, true)
 
 	dashURL := fmt.Sprintf("%s://localhost:%d/__ditto__/", scheme, srv.Port())
 	if err := browser.Open(dashURL); err != nil {

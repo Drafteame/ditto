@@ -255,3 +255,24 @@ func tunnelThrough(rp *Upstream, hub *socket.Hub, w http.ResponseWriter, r *http
 func httpToWS(raw string) string {
 	return "ws" + strings.TrimPrefix(raw, "http")
 }
+
+func TestUpstreamValidatesAndClearsTarget(t *testing.T) {
+	u, err := NewUpstream("https://api.example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{"api.example.com", "ftp://api.example.com", "http://"} {
+		if err := u.SetTarget(bad); err == nil {
+			t.Errorf("SetTarget(%q) succeeded", bad)
+		}
+	}
+	if u.Target() != "https://api.example.com" {
+		t.Fatalf("a rejected target replaced the current one: %q", u.Target())
+	}
+	if err := u.SetTarget(""); err != nil {
+		t.Fatal(err)
+	}
+	if served, _ := u.Serve(nil, nil); served || u.Target() != "" {
+		t.Fatalf("after clearing: served = %v, target = %q; want no proxying", served, u.Target())
+	}
+}

@@ -103,7 +103,10 @@ func New(cfg Config) (*Server, error) {
 	bus := eventlog.NewBus(eventlog.NewPrinter(os.Stdout, cfg.JSONLogs))
 	proxyMgr, err := proxy.NewUpstream(cfg.Target)
 	if err != nil {
-		return nil, err
+		// A bad saved target must not stop the app from opening; the
+		// dashboard shows no target and the user can set it again.
+		slog.Warn("ignoring the target URL", "target", cfg.Target, "err", err)
+		proxyMgr, _ = proxy.NewUpstream("")
 	}
 	var persistLiveTarget func(string) error
 	if cfg.ConfigStore != nil {
@@ -162,7 +165,7 @@ func New(cfg Config) (*Server, error) {
 	}
 	info := api.Info{
 		Port:       cfg.Port,
-		Target:     cfg.Target,
+		Target:     proxyMgr.Target(),
 		LiveTarget: cfg.LiveTarget,
 		HTTPS:      cfg.HTTPS,
 		MocksDir:   cfg.MocksDir,

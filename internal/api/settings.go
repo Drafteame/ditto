@@ -62,7 +62,8 @@ func (a *API) setTarget(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
-// saveTarget changes the proxy target and saves it for the next run.
+// saveTarget changes the proxy target, or clears it when empty, and saves it
+// for the next run.
 func (a *API) saveTarget(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Target string `json:"target"`

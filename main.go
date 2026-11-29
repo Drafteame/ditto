@@ -111,9 +111,9 @@ func main() {
 
 func runHeadless(srv *server.Server, cfg server.Config) {
 	if cfg.JSONLogs {
-		printStartupJSON(srv.Store.Count(), cfg.Port, cfg.Target, cfg.MocksDir, cfg.HTTPS, false)
+		printStartupJSON(srv.Store.Count(), cfg.Port, srv.Info.Target, cfg.MocksDir, cfg.HTTPS, false)
 	} else {
-		printStartup(srv.Store.All(), cfg.Port, cfg.Target, cfg.MocksDir, cfg.HTTPS, srv.CertPath, true)
+		printStartup(srv.Store.All(), cfg.Port, srv.Info.Target, cfg.MocksDir, cfg.HTTPS, srv.CertPath, true)
 	}
 
 	if err := srv.Start(); err != nil {
