@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createEditMockState, createNewMockState, draftToMock, getMatchPills, linesToMap, mockStateFromLogEntry } from './mockDraft'
+import { createEditMockState, createNewMockState, draftToMock, findMockSavedFrom, getMatchPills, linesToMap, mockStateFromLogEntry } from './mockDraft'
 import type { LogEvent, Mock } from './types'
 
 const sequenceMock: Mock = {
@@ -140,5 +140,26 @@ describe('createNewMockState from a logged URI', () => {
     const state = createNewMockState('GET', '/users/john%20doe?email=a%40b.com&tags=a%2Cb&q=x+y', 200)
     expect(state.path).toBe('/users/john doe')
     expect(state.matchQuery).toBe('email=a@b.com\ntags=a,b\nq=x y')
+  })
+})
+
+describe('findMockSavedFrom', () => {
+  const mock = (source: string, path: string, match?: Mock['match']): Mock =>
+    ({ method: 'GET', path, status: 200, body: {}, enabled: true, source, match })
+  const mocks = [
+    mock('plain.json', '/users'),
+    mock('pending.json', '/users', { query: { status: 'pending' } }),
+    mock('header.json', '/teams', { headers: { 'X-Team': 'qa' } }),
+  ]
+
+  it('finds the mock Save would create, query included', () => {
+    expect(findMockSavedFrom(mocks, 'get', '/users')?.source).toBe('plain.json')
+    expect(findMockSavedFrom(mocks, 'GET', '/users?status=pending')?.source).toBe('pending.json')
+  })
+
+  it('ignores other queries, methods and mocks with header or body conditions', () => {
+    expect(findMockSavedFrom(mocks, 'GET', '/users?status=done')).toBeNull()
+    expect(findMockSavedFrom(mocks, 'POST', '/users')).toBeNull()
+    expect(findMockSavedFrom(mocks, 'GET', '/teams')).toBeNull()
   })
 })

@@ -5,6 +5,7 @@ import { Bookmark, Clock, Edit, Plus } from './icons'
 import { formatLocalTimestamp } from '../time'
 import { useVirtualList } from '../hooks/useVirtualList'
 import { createMockForRequest, editMock, openLogEntry, saveLogEntryAsMock } from '../actions'
+import { findMockSavedFrom } from '../mockDraft'
 import { useLogStore } from '../stores/useLogStore'
 import { useMockStore } from '../stores/useMockStore'
 
@@ -19,6 +20,7 @@ export const LogPanel = memo(function LogPanel() {
   const entries = useLogStore(state => state.logEntries)
   const selectedId = useLogStore(state => state.selectedLogId)
   const serverInfo = useMockStore(state => state.serverInfo)
+  const mocks = useMockStore(state => state.mocks)
   const onSelect = openLogEntry
   const onSaveAsMock = saveLogEntryAsMock
   const [search, setSearch] = useState('')
@@ -164,6 +166,7 @@ export const LogPanel = memo(function LogPanel() {
               selected={selectedId === entry.id}
               onClick={() => handleRowClick(entry.id)}
               onSave={() => onSaveAsMock(entry)}
+              savedMockId={entry.type === 'PROXY' ? findMockSavedFrom(mocks, entry.method, entry.path)?.source : undefined}
             />
           ))}
           <div aria-hidden="true" style={{ height: range.bottom }} />
@@ -187,14 +190,18 @@ function LogRow({
   selected,
   onClick,
   onSave,
+  savedMockId,
 }: {
   entry: LogEvent
   selected: boolean
   onClick: () => void
   onSave: () => void
+  /** A PROXY request's mock that Save would duplicate; Edit replaces Save. */
+  savedMockId?: string
 }) {
   const methodUpper = entry.method.toUpperCase()
   const isProxy = entry.type === 'PROXY'
+  const editId = entry.type === 'MOCK' ? entry.mock_id : savedMockId
 
   return (
     <div
@@ -221,16 +228,16 @@ function LogRow({
       <StatusCell status={entry.status} />
       <span className="dur">{entry.duration_ms}ms</span>
       <span className="flex justify-end">
-        {entry.type === 'MOCK' && entry.mock_id && (
+        {editId && (
           <button
             type="button"
             onClick={e => {
               e.stopPropagation()
-              editMock(entry.mock_id!)
+              editMock(editId)
             }}
             className="btn ghost"
             style={{ height: 22, padding: '0 8px', fontSize: 11 }}
-            title="Open the mock that served this request"
+            title={entry.type === 'MOCK' ? 'Open the mock that served this request' : 'A mock for this request already exists; open it'}
           >
             <Edit /> Edit
           </button>
@@ -249,7 +256,7 @@ function LogRow({
             <Plus /> Mock
           </button>
         )}
-        {isProxy && (
+        {isProxy && !savedMockId && (
           <button
             type="button"
             onClick={e => {

@@ -3,6 +3,8 @@ import type { LogEvent } from '../types'
 import * as api from '../api'
 import { createMockForRequest, editMock } from '../actions'
 import { statusClass } from '../status'
+import { findMockSavedFrom } from '../mockDraft'
+import { useMockStore } from '../stores/useMockStore'
 import { CodeBlock } from './CodeBlock'
 import { Alert, Bookmark, Check, Edit, Globe, Plus, X } from './icons'
 import { SocketEventInspector } from './SocketEventInspector'
@@ -120,6 +122,8 @@ export function Drawer({ entry, width, onResize, onClose, onSaveAsMock }: Drawer
   }, [width, onResize])
 
   const shown = detail ?? entry
+  const mocks = useMockStore(state => state.mocks)
+  const savedMock = shown.type === 'PROXY' ? findMockSavedFrom(mocks, shown.method, shown.path) : null
   const method = shown.method.toUpperCase()
   const target = shown.target || ''
   const requestHeaders = formatHeaders(shown.request_headers)
@@ -138,7 +142,8 @@ export function Drawer({ entry, width, onResize, onClose, onSaveAsMock }: Drawer
           <div className="flex-1" />
           {shown.type === 'MOCK' && shown.mock_id && <button type="button" className="btn ghost" style={{ height: 24, padding: '0 8px', fontSize: 11 }} onClick={() => editMock(shown.mock_id!)} title="Open the mock that served this request"><Edit /> Edit mock</button>}
           {shown.type === 'MISS' && <button type="button" className="btn ghost" style={{ height: 24, padding: '0 8px', fontSize: 11 }} onClick={() => createMockForRequest(shown)} title="Create a mock for this request"><Plus /> Mock</button>}
-          {shown.type === 'PROXY' && detailState === 'ready' && detail && <button type="button" className="btn ghost" style={{ height: 24, padding: '0 8px', fontSize: 11 }} onClick={() => onSaveAsMock(detail)} title="Save as mock"><Bookmark /> Save</button>}
+          {savedMock && <button type="button" className="btn ghost" style={{ height: 24, padding: '0 8px', fontSize: 11 }} onClick={() => editMock(savedMock.source)} title="A mock for this request already exists; open it"><Edit /> Edit mock</button>}
+          {shown.type === 'PROXY' && !savedMock && detailState === 'ready' && detail && <button type="button" className="btn ghost" style={{ height: 24, padding: '0 8px', fontSize: 11 }} onClick={() => onSaveAsMock(detail)} title="Save as mock"><Bookmark /> Save</button>}
           <button type="button" className="btn ghost icon" onClick={onClose} aria-label="Close drawer"><X /></button>
         </div>
         <div className="drawer-path">{shown.path}</div>
