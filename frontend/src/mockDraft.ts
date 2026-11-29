@@ -109,7 +109,6 @@ export function createEditMockState(mock: Mock): MockEditorState {
   }
 
   const match = mock.match || {}
-  const pills = getMatchPillCount(match)
 
   return {
     editingId: mock.source,
@@ -122,7 +121,7 @@ export function createEditMockState(mock: Mock): MockEditorState {
     matchQuery: mapToLines(match.query, '='),
     matchHeaders: mapToLines(match.headers, ': '),
     matchBody: match.body ? JSON.stringify(match.body, null, 2) : '',
-    matchOpen: pills > 0,
+    matchOpen: getMatchPills(match).length > 0,
     responseMode: mock.response_mode === 'sequence' ? 'sequence' : 'static',
     sequenceSteps: sequenceStepsFromMock(mock),
     sequenceOnEnd: mock.sequence?.on_end ?? 'loop',
@@ -239,11 +238,18 @@ export function linesToMap(text: string, separator: string): Record<string, stri
   return Object.keys(result).length > 0 ? result : null
 }
 
-function getMatchPillCount(match: Mock['match']): number {
-  if (!match) return 0
-  let count = 0
-  if (match.query) count += Object.keys(match.query).length
-  if (match.headers) count += Object.keys(match.headers).length
-  if (match.body && Object.keys(match.body).length > 0) count++
-  return count
+/** One label per match condition, as the sidebar shows them. */
+export function getMatchPills(match?: Mock['match']): string[] {
+  if (!match) return []
+  const pills: string[] = []
+  if (match.query) {
+    Object.entries(match.query).forEach(([k, v]) => pills.push(`?${k}=${v}`))
+  }
+  if (match.headers) {
+    Object.entries(match.headers).forEach(([k, v]) => pills.push(`${k}: ${v}`))
+  }
+  if (match.body && Object.keys(match.body).length > 0) {
+    pills.push(`body: ${JSON.stringify(match.body)}`)
+  }
+  return pills
 }

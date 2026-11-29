@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createEditMockState, createNewMockState, draftToMock, linesToMap, mockStateFromLogEntry } from './mockDraft'
+import { createEditMockState, createNewMockState, draftToMock, getMatchPills, linesToMap, mockStateFromLogEntry } from './mockDraft'
 import type { LogEntry, Mock } from './types'
 
 const sequenceMock: Mock = {
@@ -103,6 +103,17 @@ describe('mockStateFromLogEntry', () => {
 
   it('refuses non-JSON bodies', () => {
     expect(mockStateFromLogEntry(entry({ response_body: '<html>' }))).toEqual({ error: expect.stringContaining('only supports JSON') })
+  })
+})
+
+describe('getMatchPills', () => {
+  it('labels each query, header and body condition', () => {
+    expect(getMatchPills(sequenceMock.match)).toEqual(['?page=2', 'Authorization: Bearer t:1', 'body: {"kind":"new"}'])
+  })
+
+  it('skips an empty body condition', () => {
+    expect(getMatchPills({ body: {} })).toEqual([])
+    expect(getMatchPills(undefined)).toEqual([])
   })
 })
 

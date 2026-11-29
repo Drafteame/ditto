@@ -2,7 +2,8 @@ import { useState, useCallback, useMemo } from 'react'
 import type { ChannelMode, Mock, ServerInfo } from '../types'
 import * as api from '../api'
 import { useChannelModeStore } from '../stores/useChannelModeStore'
-import { describeSequence } from '../sequence'
+import { describeSequence, worstSequenceStatus } from '../sequence'
+import { getMatchPills } from '../mockDraft'
 import { statusClass } from '../status'
 import { Check, ChevronLeft, ChevronRight, Copy, Edit, Plus, Sequence, Trash, X } from './icons'
 import { useConfirm } from './ConfirmDialog'
@@ -654,38 +655,4 @@ function MockItem({
       )}
     </div>
   )
-}
-
-// For sequence mocks, return the most severe status the backend can actually
-// serve. The static fallback is only included when on_end === 'reset' because
-// that's the only mode where the proxy serves it (between cycles); in 'loop',
-// 'stay', and 'proxy' the cursor never serves the fallback body, so showing
-// its color in the sidebar would flag an error that never happens. Returns
-// null when there are no steps.
-function worstSequenceStatus(mock: Mock): number | null {
-  const steps = mock.sequence?.steps
-  if (!steps || steps.length === 0) return null
-  let worst = 0
-  if (mock.sequence?.on_end === 'reset') {
-    worst = mock.status || 0
-  }
-  for (const step of steps) {
-    if ((step.status || 0) > worst) worst = step.status || 0
-  }
-  return worst || null
-}
-
-function getMatchPills(match?: Mock['match']): string[] {
-  if (!match) return []
-  const pills: string[] = []
-  if (match.query) {
-    Object.entries(match.query).forEach(([k, v]) => pills.push(`?${k}=${v}`))
-  }
-  if (match.headers) {
-    Object.entries(match.headers).forEach(([k, v]) => pills.push(`${k}: ${v}`))
-  }
-  if (match.body && Object.keys(match.body).length > 0) {
-    pills.push(`body: ${JSON.stringify(match.body)}`)
-  }
-  return pills
 }
