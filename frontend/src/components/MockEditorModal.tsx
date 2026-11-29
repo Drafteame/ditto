@@ -11,6 +11,7 @@ import { Alert, Braces, Check, ChevronRight, Copy, Plus, Refresh, Trash, X } fro
 import { SearchBar } from './SearchBar'
 import { useConfirm } from './ConfirmDialog'
 import { showToast } from '../stores/useToastStore'
+import { Modal } from './Modal'
 
 function truncatePreview(text: string, maxLines = 6): string {
   if (!text) return ''
@@ -350,13 +351,6 @@ export function MockEditorModal({
     }
   }, [initial.editingId, method, path, confirm, onClose, onSaved])
 
-  const handleOverlayMouseDown = useCallback(
-    (e: React.MouseEvent) => {
-      if (e.target === e.currentTarget) onClose()
-    },
-    [onClose],
-  )
-
   const handleResetCounter = useCallback(async () => {
     if (initial.editingId === null) return
     try {
@@ -397,8 +391,7 @@ export function MockEditorModal({
       : 0
 
   return (
-    <div onMouseDown={handleOverlayMouseDown} className="modal-scrim">
-      <div onMouseDown={e => e.stopPropagation()} className="modal">
+    <Modal label={isEditing ? 'Edit mock' : 'Save as mock'} onClose={onClose}>
         <div className="modal-head">
           <h2>{isEditing ? 'Edit mock' : 'Save as mock'}</h2>
           <span className="sub">
@@ -702,7 +695,6 @@ export function MockEditorModal({
             <Check /> Save mock
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   )
 }

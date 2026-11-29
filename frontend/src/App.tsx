@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import * as api from './api'
-import { closeTopLayer } from './actions'
+import { closeDrawer } from './actions'
 import { useAppShortcuts } from './hooks/useAppShortcuts'
 import { loadAll, startLiveUpdates } from './live'
 import { useAppUiStore } from './stores/useAppUiStore'
@@ -31,7 +31,7 @@ export default function App() {
   }, [])
 
   useAppShortcuts({
-    onEscape: closeTopLayer,
+    onEscape: closeDrawer,
     onToggleSidebar: toggleSidebarOpen,
     onToggleSidebarCollapsed: toggleSidebarCollapsed,
     onClearLog: clearLog,

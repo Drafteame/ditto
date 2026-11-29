@@ -8,6 +8,7 @@ import { showToast } from '../stores/useToastStore'
 import { useShallow } from 'zustand/react/shallow'
 import { useEventTemplateStore } from '../stores/useEventTemplateStore'
 import { useSchemaStore } from '../stores/useSchemaStore'
+import { Modal } from './Modal'
 
 const DEFAULT_TEMPLATE_PAYLOAD = `{
   "ticketId": "{{ticketId}}",
@@ -229,8 +230,7 @@ function TemplateEditorModal({
   }
 
   return (
-    <div className="modal-scrim" onMouseDown={onClose}>
-      <div className="modal template-modal" onMouseDown={e => e.stopPropagation()}>
+    <Modal label={draft.id ? 'Edit template' : 'New template'} onClose={onClose} className="template-modal">
         <div className="modal-head">
           <div>
             <h2>{draft.id ? 'Edit Template' : 'New Template'}</h2>
@@ -319,7 +319,6 @@ function TemplateEditorModal({
             <Send /> Save
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   )
 }

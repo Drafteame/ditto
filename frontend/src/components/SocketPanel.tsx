@@ -20,6 +20,7 @@ import { formatLocalTimestamp } from '../time'
 import { virtualRange } from '../virtual'
 import { useConfirm } from './ConfirmDialog'
 import { showToast } from '../stores/useToastStore'
+import { Modal } from './Modal'
 
 interface SocketPanelProps {
   clients: SocketClient[]
@@ -707,15 +708,15 @@ function SchemaPacksModal({
   }
 
   return (
-    <div className="modal-scrim" onMouseDown={onClose}>
-      <div
-        className={`modal schema-modal${dragActive ? ' is-drag' : ''}`}
-        onMouseDown={e => e.stopPropagation()}
-        onDragEnter={handleDragEnter}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-      >
+    <Modal
+      label="Schema packs"
+      onClose={onClose}
+      className={`schema-modal${dragActive ? ' is-drag' : ''}`}
+      onDragEnter={handleDragEnter}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
         <div className="modal-head">
           <div>
             <h2>Schema Packs</h2>
@@ -780,7 +781,6 @@ function SchemaPacksModal({
             </section>
           </div>
         </div>
-      </div>
-    </div>
+    </Modal>
   )
 }

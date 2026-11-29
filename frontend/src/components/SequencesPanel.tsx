@@ -9,6 +9,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useEventTemplateStore } from '../stores/useEventTemplateStore'
 import { useSchemaStore } from '../stores/useSchemaStore'
 import { useSequenceStore, sequenceErrorMessage } from '../stores/useSequenceStore'
+import { Modal } from './Modal'
 
 interface StepDraft {
   id?: string
@@ -319,8 +320,7 @@ function SequenceEditorModal({
   }
 
   return (
-    <div className="modal-scrim" onMouseDown={onClose}>
-      <div className="modal sequence-modal" onMouseDown={e => e.stopPropagation()}>
+    <Modal label={draft.id ? 'Edit sequence' : 'New sequence'} onClose={onClose} className="sequence-modal">
         <div className="modal-head">
           <div>
             <h2>{draft.id ? 'Edit Sequence' : 'New Sequence'}</h2>
@@ -384,8 +384,7 @@ function SequenceEditorModal({
             {saving ? 'Saving...' : 'Save'}
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   )
 }
 
