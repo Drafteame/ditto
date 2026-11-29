@@ -4,6 +4,7 @@ import { Edit, Grip, Plus, Refresh, Sequence, Trash, X } from './icons'
 import { useConfirm } from './ConfirmDialog'
 import { SequencePlayerView } from './SequencePlayerView'
 import { useSocketStore, buildAdapterOptions } from '../stores/useSocketStore'
+import { sequenceErrorMessage } from '../stores/useSequenceStore'
 
 interface StepDraft {
   id?: string
@@ -120,12 +121,7 @@ export function SequencesPanel({
       await onDelete(sequence.id)
       showToast('Sequence deleted')
     } catch (err) {
-      const message = (err as Error).message
-      if (message.toLowerCase().includes('active player')) {
-        showToast('Delete failed: Stop the player first.', 'warn')
-      } else {
-        showToast(`Delete failed: ${message}`, 'warn')
-      }
+      showToast(`Delete failed: ${sequenceErrorMessage(err)}`, 'warn')
     }
   }
 

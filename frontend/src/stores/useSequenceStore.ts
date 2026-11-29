@@ -29,12 +29,10 @@ function mergeState(states: Record<string, PlayerState>, state: PlayerState) {
   return { ...states, [state.sequence_id]: state }
 }
 
-function sequenceErrorMessage(err: unknown) {
-  const message = (err as Error).message
-  if (message.toLowerCase().includes('active player')) {
-    return 'Stop the player first.'
-  }
-  return message
+/** The message for a failed sequence delete: a 409 means it is still playing. */
+export function sequenceErrorMessage(err: unknown) {
+  if (err instanceof api.ApiError && err.status === 409) return 'Stop the player first.'
+  return (err as Error).message
 }
 
 export const useSequenceStore = create<SequenceStore>((set) => ({

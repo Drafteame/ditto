@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { LogEvent, Mock, PlayerEvent, PlayerState } from '../types'
 import { useLogStore } from './useLogStore'
 import { useMockStore } from './useMockStore'
-import { useSequenceStore } from './useSequenceStore'
+import { sequenceErrorMessage, useSequenceStore } from './useSequenceStore'
+import { ApiError } from '../api'
 
 const logEvent = (n: number, overrides: Partial<LogEvent> = {}): LogEvent => ({
   id: `log-${n}`, cursor: `s:${n}`, timestamp: '', type: 'PROXY', method: 'GET', path: '/x', status: 200, duration_ms: 1,
@@ -99,5 +100,16 @@ describe('useSequenceStore.applyPlayerEvent', () => {
     seq().applyPlayerEvent(playerEvent('state', 'paused'))
     expect(seq().playerStates.seq.status).toBe('paused')
     expect(seq().waitingEvents.seq?.type).toBe('waiting')
+  })
+})
+
+describe('sequenceErrorMessage', () => {
+  it('turns a 409 into "stop the player first", whatever the server text', () => {
+    expect(sequenceErrorMessage(new ApiError(409, 'anything'))).toBe('Stop the player first.')
+  })
+
+  it('keeps any other message', () => {
+    expect(sequenceErrorMessage(new ApiError(404, 'sequence not found'))).toBe('sequence not found')
+    expect(sequenceErrorMessage(new Error('Failed to fetch'))).toBe('Failed to fetch')
   })
 })
