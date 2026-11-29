@@ -111,3 +111,29 @@ func scanUntil(lines *bufio.Scanner, substr string) bool {
 		return false
 	}
 }
+
+func TestServerStartWithFallbackMovesOffABusyPort(t *testing.T) {
+	layout, err := appdata.Ensure(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	busy, err := net.Listen("tcp", "0.0.0.0:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer busy.Close()
+	taken := busy.Addr().(*net.TCPAddr).Port
+
+	srv, err := New(Config{Port: taken, MocksDir: layout.MocksDir, Layout: layout})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := srv.StartWithFallback(taken, 0); err != nil {
+		t.Fatalf("StartWithFallback() error = %v", err)
+	}
+	t.Cleanup(func() { _ = srv.Shutdown(context.Background()) })
+	if srv.Port() == taken || srv.Port() == 0 {
+		t.Fatalf("Port() = %d, want a free port other than %d", srv.Port(), taken)
+	}
+	assertServing(t, srv.Port(), true)
+}

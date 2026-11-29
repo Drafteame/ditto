@@ -20,8 +20,10 @@ import (
 // version is set at build time via -ldflags "-X main.version=..."
 var version = "dev"
 
+const defaultPort = 8888
+
 func main() {
-	port := flag.Int("port", 8888, "Port to listen on")
+	port := flag.Int("port", defaultPort, "Port to listen on")
 	target := flag.String("target", "", "Target backend URL to proxy unmatched requests")
 	liveTarget := flag.String("live-target", "", "WebSocket upstream URL for live channel mode")
 	mocksDir := flag.String("mocks", "", "Directory containing mock JSON files (default: persistent app data)")
@@ -103,7 +105,7 @@ func main() {
 	if *headless {
 		runHeadless(srv, cfg)
 	} else {
-		runDesktop(srv, cfg)
+		runDesktop(srv, cfg, explicit["port"])
 	}
 }
 
@@ -118,6 +120,16 @@ func runHeadless(srv *server.Server, cfg server.Config) {
 		log.Fatal(err)
 	}
 	waitForSignalAndShutdown(srv)
+}
+
+// startDesktopServer starts srv for a desktop launch. A port from saved
+// settings rather than --port falls back to the default and then to any free
+// port when busy, so double-clicking the app still opens a window.
+func startDesktopServer(srv *server.Server, portFromFlag bool) error {
+	if portFromFlag {
+		return srv.Start()
+	}
+	return srv.StartWithFallback(defaultPort, 0)
 }
 
 // waitForSignalAndShutdown blocks until SIGINT or SIGTERM, then shuts the

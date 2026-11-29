@@ -22,7 +22,8 @@ import (
 //go:embed all:desktop
 var desktopAssets embed.FS
 
-func runDesktop(srv *server.Server, cfg server.Config) {
+// runDesktop starts the server and opens the desktop window.
+func runDesktop(srv *server.Server, cfg server.Config, portFromFlag bool) {
 	scheme := "http"
 	if cfg.HTTPS {
 		scheme = "https"
@@ -30,15 +31,15 @@ func runDesktop(srv *server.Server, cfg server.Config) {
 
 	// During Wails binding generation, skip server startup
 	if os.Getenv("WAILS_BINDING_GENERATION") != "true" {
-		if err := srv.Start(); err != nil {
+		if err := startDesktopServer(srv, portFromFlag); err != nil {
 			log.Fatalf("Failed to start server: %v", err)
 		}
-		printStartup(srv.Store.All(), cfg.Port, cfg.Target, cfg.MocksDir, cfg.HTTPS, srv.CertPath, true)
+		printStartup(srv.Store.All(), srv.Port(), cfg.Target, cfg.MocksDir, cfg.HTTPS, srv.CertPath, true)
 	}
 
 	app := &DittoApp{
 		srv:    srv,
-		port:   cfg.Port,
+		port:   srv.Port(),
 		scheme: scheme,
 	}
 

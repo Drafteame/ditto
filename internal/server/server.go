@@ -218,8 +218,29 @@ func (s *Server) Start() error {
 		return err
 	}
 	s.listener = ln
+	// Port 0 asks the OS for a free port; record the one it chose.
+	s.Config.Port = ln.Addr().(*net.TCPAddr).Port
+	s.Info.Port = s.Config.Port
 	go s.serve(s.http, ln)
 	return nil
+}
+
+// StartWithFallback is Start, but when the configured port can't be bound
+// it tries each fallback port in turn; 0 lets the OS pick a free one. The
+// port in use is then Port(). Saved settings are not changed.
+func (s *Server) StartWithFallback(fallbacks ...int) error {
+	err := s.Start()
+	for _, port := range fallbacks {
+		if err == nil {
+			return nil
+		}
+		slog.Warn("port unavailable, trying another", "port", s.Port(), "next", port, "err", err)
+		s.mu.Lock()
+		s.Config.Port = port
+		s.mu.Unlock()
+		err = s.Start()
+	}
+	return err
 }
 
 func listen(port int) (net.Listener, error) {
