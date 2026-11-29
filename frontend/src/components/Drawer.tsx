@@ -76,32 +76,16 @@ export function Drawer({ entry, width, onResize, onClose, onSaveAsMock }: Drawer
     return () => controller.abort()
   }, [entry.id])
 
+  // A non-modal panel: the page beside it stays usable on wide screens, so
+  // focus is not trapped. It moves in when the drawer opens and goes back
+  // when it closes; Escape is the app-wide shortcut.
   useEffect(() => {
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
     drawerRef.current?.focus()
-    const onKeyDown = (event: KeyboardEvent) => {
-      // Escape is handled by the app-wide shortcut, which closes only the
-      // topmost layer.
-      if (event.key === 'Tab' && drawerRef.current) {
-        const focusable = [...drawerRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')]
-        if (!focusable.length) { event.preventDefault(); return }
-        const first = focusable[0]
-        const last = focusable[focusable.length - 1]
-        if (event.shiftKey && (document.activeElement === first || document.activeElement === drawerRef.current)) {
-          event.preventDefault()
-          last.focus()
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault()
-          first.focus()
-        }
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
     return () => {
-      window.removeEventListener('keydown', onKeyDown)
       if (previouslyFocused?.isConnected) previouslyFocused.focus()
     }
-  }, [entry.id])
+  }, [])
 
   const handleDragStart = useCallback((e: React.MouseEvent) => {
     e.preventDefault()
@@ -129,7 +113,7 @@ export function Drawer({ entry, width, onResize, onClose, onSaveAsMock }: Drawer
   const responseNotice = captureMessage(shown.response_payload, 'Response')
 
   return (
-    <aside ref={drawerRef} className="drawer" style={{ width }} role="dialog" aria-modal="true" aria-label={`${shown.type} event details`} tabIndex={-1}>
+    <aside ref={drawerRef} className="drawer" style={{ width }} role="dialog" aria-label={`${shown.type} event details`} tabIndex={-1}>
       <div className="resize-handle left" onMouseDown={handleDragStart} title="Drag to resize" />
       <div className="drawer-head">
         <div className="row">

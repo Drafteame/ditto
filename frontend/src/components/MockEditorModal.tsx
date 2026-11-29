@@ -1,4 +1,4 @@
-import { Fragment, useState, useEffect, useCallback, useRef } from 'react'
+import { Fragment, useId, useState, useEffect, useCallback, useRef } from 'react'
 import { draftToMock, makeDefaultStep } from '../mockDraft'
 import type { MockEditorState, SequenceStepDraft } from '../mockDraft'
 import * as api from '../api'
@@ -29,6 +29,8 @@ export function MockEditorModal({
   onSaved,
 }: MockEditorModalProps) {
   const [draft, setDraft] = useState<MockEditorState>(initial)
+  const uid = useId()
+  const fid = (name: string) => `${uid}-${name}`
   const update = useCallback((patch: Partial<MockEditorState>) => setDraft(d => ({ ...d, ...patch })), [])
   const {
     method, path, status, delay, body, responseHeaders, matchQuery, matchHeaders, matchBody, matchOpen,
@@ -157,16 +159,16 @@ export function MockEditorModal({
         <div className="modal-body">
           <div className="grid-2">
             <div className="fld">
-              <label>Method</label>
-              <select className="select" value={method} onChange={e => update({ method: e.target.value })}>
+              <label htmlFor={fid('method')}>Method</label>
+              <select id={fid('method')} className="select" value={method} onChange={e => update({ method: e.target.value })}>
                 {['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map(m => (
                   <option key={m}>{m}</option>
                 ))}
               </select>
             </div>
             <div className="fld">
-              <label>Path</label>
-              <input
+              <label htmlFor={fid('path')}>Path</label>
+              <input id={fid('path')}
                 className="input"
                 value={path}
                 onChange={e => update({ path: e.target.value })}
@@ -174,8 +176,8 @@ export function MockEditorModal({
               />
             </div>
             <div className="fld">
-              <label>Status</label>
-              <input
+              <label htmlFor={fid('status')}>Status</label>
+              <input id={fid('status')}
                 className={`input ${statusClass(status)}`}
                 type="number"
                 value={status}
@@ -183,8 +185,8 @@ export function MockEditorModal({
               />
             </div>
             <div className="fld">
-              <label>Delay (ms)</label>
-              <input
+              <label htmlFor={fid('delay')}>Delay (ms)</label>
+              <input id={fid('delay')}
                 className="input"
                 type="number"
                 value={delay}
@@ -194,12 +196,11 @@ export function MockEditorModal({
           </div>
 
           <div className="fld">
-            <label>Response mode</label>
-            <div className="seg" role="tablist" aria-label="Response mode">
+            <label id={fid('mode')}>Response mode</label>
+            <div className="seg" role="group" aria-labelledby={fid('mode')}>
               <button
                 type="button"
-                role="tab"
-                aria-selected={responseMode === 'static'}
+                aria-pressed={responseMode === 'static'}
                 className={responseMode === 'static' ? 'active' : ''}
                 onClick={() => update({ responseMode: 'static' })}
               >
@@ -207,8 +208,7 @@ export function MockEditorModal({
               </button>
               <button
                 type="button"
-                role="tab"
-                aria-selected={responseMode === 'sequence'}
+                aria-pressed={responseMode === 'sequence'}
                 className={responseMode === 'sequence' ? 'active' : ''}
                 onClick={switchToSequence}
               >
@@ -220,12 +220,12 @@ export function MockEditorModal({
           {responseMode === 'static' ? (
             <>
               <div className="fld">
-                <label>Response body (JSON)</label>
-                <JsonEditor value={body} onChange={value => update({ body: value })} />
+                <label htmlFor={fid('body')}>Response body (JSON)</label>
+                <JsonEditor id={fid('body')} value={body} onChange={value => update({ body: value })} />
               </div>
               <div className="fld">
-                <label>Response headers <span className="text-fg-3">(one per line, key: value)</span></label>
-                <textarea className="input" rows={3} value={responseHeaders} onChange={e => update({ responseHeaders: e.target.value })} spellCheck={false} />
+                <label htmlFor={fid('response-headers')}>Response headers <span className="text-fg-3">(one per line, key: value)</span></label>
+                <textarea id={fid('response-headers')} className="input" rows={3} value={responseHeaders} onChange={e => update({ responseHeaders: e.target.value })} spellCheck={false} />
               </div>
             </>
           ) : (
@@ -332,8 +332,8 @@ export function MockEditorModal({
               {editingStepIndex !== null && sequenceSteps[editingStepIndex] && (
                 <div className="seq-step-editor" ref={stepEditorRef}>
                   <div className="fld">
-                    <label>Status</label>
-                    <input
+                    <label htmlFor={fid('step-status')}>Status</label>
+                    <input id={fid('step-status')}
                       className={`input ${statusClass(sequenceSteps[editingStepIndex].status)}`}
                       type="number"
                       value={sequenceSteps[editingStepIndex].status}
@@ -343,8 +343,8 @@ export function MockEditorModal({
                     />
                   </div>
                   <div className="fld">
-                    <label>Delay (ms)</label>
-                    <input
+                    <label htmlFor={fid('step-delay')}>Delay (ms)</label>
+                    <input id={fid('step-delay')}
                       className="input"
                       type="number"
                       value={sequenceSteps[editingStepIndex].delay}
@@ -354,8 +354,8 @@ export function MockEditorModal({
                     />
                   </div>
                   <div className="fld wide">
-                    <label>Body (JSON) — step {editingStepIndex + 1}</label>
-                    <JsonEditor
+                    <label htmlFor={fid('step-body')}>Body (JSON) — step {editingStepIndex + 1}</label>
+                    <JsonEditor id={fid('step-body')}
                       value={sequenceSteps[editingStepIndex].body}
                       onChange={v => updateStep(editingStepIndex, { body: v })}
                     />

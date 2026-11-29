@@ -197,7 +197,17 @@ function LogRow({
   const isProxy = entry.type === 'PROXY'
 
   return (
-    <div onClick={onClick} className={`log-row ${selected ? 'selected' : ''}`}>
+    <div
+      role="button"
+      tabIndex={0}
+      aria-pressed={selected}
+      onClick={onClick}
+      onKeyDown={event => {
+        if (event.target !== event.currentTarget) return
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onClick() }
+      }}
+      className={`log-row ${selected ? 'selected' : ''}`}
+    >
       <span className="t" title={entry.timestamp}>{formatLocalTimestamp(entry.timestamp)}</span>
       <span>
         <span className={`tag-type ${entry.type}`}>{entry.type}</span>

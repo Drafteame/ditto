@@ -33,7 +33,7 @@ function scrollMatchInEditableOverlay(
   mirror.scrollLeft = targetLeft
 }
 
-export function JsonEditor({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function JsonEditor({ id, value, onChange }: { id?: string; value: string; onChange: (v: string) => void }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const preRef = useRef<HTMLPreElement>(null)
   const matchRefs = useRef<Array<HTMLSpanElement | null>>([])
@@ -183,6 +183,7 @@ export function JsonEditor({ value, onChange }: { value: string; onChange: (v: s
           {highlightedContent}
         </pre>
         <textarea
+          id={id}
           ref={textareaRef}
           value={value}
           onChange={e => onChange(e.target.value)}
