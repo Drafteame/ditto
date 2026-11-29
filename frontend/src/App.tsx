@@ -9,10 +9,10 @@ import { AppShell } from './components/AppShell'
 import { LogPanel } from './components/LogPanel'
 import { EventTemplatesPanel } from './components/EventTemplatesPanel'
 import { SequencesPanel } from './components/SequencesPanel'
-import { SocketsView } from './views/SocketsView'
+import { SocketsPanel } from './components/sockets/SocketsPanel'
 import { RecordingsView } from './views/RecordingsView'
 
-const views = { requests: LogPanel, sockets: SocketsView, templates: EventTemplatesPanel, sequences: SequencesPanel, recordings: RecordingsView }
+const views = { requests: LogPanel, sockets: SocketsPanel, templates: EventTemplatesPanel, sequences: SequencesPanel, recordings: RecordingsView }
 const viewNames = Object.keys(views) as (keyof typeof views)[]
 
 // Store actions are stable, so they can be read once.

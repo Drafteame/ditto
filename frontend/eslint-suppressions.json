@@ -17,11 +17,6 @@
       "count": 2
     }
   },
-  "src/components/SocketPanel.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 2
-    }
-  },
   "src/hooks/useSearch.ts": {
     "react-hooks/set-state-in-effect": {
       "count": 2
