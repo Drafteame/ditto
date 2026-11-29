@@ -120,7 +120,11 @@ function PortPanel({
       }
       showToast(`Port changed to ${data.port}, reconnecting...`)
       await api.waitForPort(data.port!)
-      window.location.href = `http://localhost:${data.port}/__ditto__/`
+      // Same scheme and host the dashboard was opened with (https, LAN IP).
+      const next = new URL(window.location.href)
+      next.port = String(data.port)
+      next.pathname = '/__ditto__/'
+      window.location.href = next.toString()
     } catch (err) {
       setPortError(`Failed to change port: ${(err as Error).message}`)
     }
