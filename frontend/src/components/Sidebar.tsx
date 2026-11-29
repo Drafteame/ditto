@@ -218,7 +218,9 @@ function TargetPanel({
     if (!url) return
     try {
       await api.updateTarget(url)
+      setTargetValue(null)
       onChanged()
+      showToast('Target updated')
     } catch (err) {
       showToast(`Failed to set target: ${(err as Error).message}`, 'warn')
     }
