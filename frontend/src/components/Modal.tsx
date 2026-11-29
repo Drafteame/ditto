@@ -1,4 +1,4 @@
-import { useEffect, useRef, type HTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react'
 
 // Open modals, innermost last. Only the top one reacts to Escape and Tab, so
 // a confirm dialog over the mock editor closes on its own.
@@ -25,13 +25,15 @@ interface ModalProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
  */
 export function Modal({ label, onClose, className, children, ...panelProps }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null)
+  // Read on the first render, before a child's autoFocus moves focus into
+  // the panel, so closing can give focus back to whatever opened it.
+  const [opener] = useState(() => document.activeElement instanceof HTMLElement ? document.activeElement : null)
   const onCloseRef = useRef(onClose)
   useEffect(() => { onCloseRef.current = onClose }, [onClose])
 
   useEffect(() => {
     const token = {}
     stack.push(token)
-    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const panel = panelRef.current
     if (panel && !panel.contains(document.activeElement)) {
       (panel.querySelector<HTMLElement>(FOCUSABLE) ?? panel).focus()
@@ -60,9 +62,9 @@ export function Modal({ label, onClose, className, children, ...panelProps }: Mo
     return () => {
       document.removeEventListener('keydown', onKeyDown)
       stack.splice(stack.indexOf(token), 1)
-      if (previouslyFocused?.isConnected) previouslyFocused.focus()
+      if (opener?.isConnected) opener.focus()
     }
-  }, [])
+  }, [opener])
 
   return (
     <div className="modal-scrim" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>

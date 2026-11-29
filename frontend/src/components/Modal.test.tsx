@@ -71,3 +71,26 @@ it('focuses inside, wraps Tab at the ends, and gives focus back on close', () =>
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(document.activeElement).toBe(opener)
 })
+
+it('gives focus back to the opener even when a child takes it with autoFocus', () => {
+  function Harness() {
+    const [open, setOpen] = useState(false)
+    return (
+      <>
+        <button onClick={() => setOpen(true)}>open</button>
+        {open && (
+          <Modal label="Confirm" onClose={() => setOpen(false)}>
+            <button autoFocus>confirm</button>
+          </Modal>
+        )}
+      </>
+    )
+  }
+  render(<Harness />)
+  const opener = screen.getByText('open')
+  opener.focus()
+  fireEvent.click(opener)
+  expect(document.activeElement).toBe(screen.getByText('confirm'))
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+  expect(document.activeElement).toBe(opener)
+})
