@@ -30,6 +30,65 @@ import type {
 
 const API_BASE = '/__ditto__/api'
 
+/** A non-2xx answer from the dashboard API. */
+export class ApiError extends Error {
+  readonly status: number
+  /** The response body parsed as JSON, when it was JSON. */
+  readonly body: unknown
+
+  constructor(status: number, message: string, body?: unknown) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.body = body
+  }
+}
+
+function parseJSON(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+
+// Most errors are plain text from Go's http.Error; a few are JSON with an
+// "error" field.
+async function apiError(res: Response): Promise<ApiError> {
+  const text = (await res.text().catch(() => '')).trim()
+  const body = parseJSON(text)
+  const field = body && typeof body === 'object' ? (body as { error?: unknown }).error : undefined
+  const message = typeof field === 'string' && field ? field : text || `HTTP ${res.status}`
+  return new ApiError(res.status, message, body)
+}
+
+interface RequestOptions {
+  method?: string
+  /** Sent as an application/json body. */
+  json?: unknown
+  /** Sent as is, for FormData. */
+  body?: BodyInit
+  signal?: AbortSignal
+}
+
+/**
+ * Calls the dashboard API at `path` (relative to /__ditto__/api) and returns
+ * the parsed JSON response, or undefined for an empty one. Throws ApiError
+ * for any non-2xx status.
+ */
+export async function request<T = void>(path: string, { method, json, body, signal }: RequestOptions = {}): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method,
+    signal,
+    ...(json !== undefined
+      ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(json) }
+      : { body }),
+  })
+  if (!res.ok) throw await apiError(res)
+  const text = await res.text()
+  return (text ? JSON.parse(text) : undefined) as T
+}
+
 export async function fetchLogDetail(id: string, signal?: AbortSignal): Promise<LogEvent> {
   const res = await fetch(`${API_BASE}/logs/${encodeURIComponent(id)}`, { signal })
   if (!res.ok) throw new Error(res.status === 404 ? 'Log event expired or not found' : `HTTP ${res.status}`)
