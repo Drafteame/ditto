@@ -185,7 +185,7 @@ func (b *liveBridge) ForwardFromClientWithID(ctx context.Context, channel string
 		return
 	}
 	// M5 intentionally forwards raw frames both ways. Adapter envelopes remain
-	// only for local injections through dispatchRendered/WrapData.
+	// only for local injections through Hub.Dispatch/WrapData.
 	select {
 	case ch.out <- msg:
 		if client != nil && b.hub != nil {
