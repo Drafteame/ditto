@@ -22,22 +22,23 @@
   <div class="loading" id="loading">Starting Ditto...</div>
   <iframe id="dashboard" style="display:none"></iframe>
   <script>
-    const port = new URLSearchParams(window.location.search).get('port') || '8888';
-    const url = `http://localhost:${port}/__ditto__/?desktop=1`;
-
-    function tryLoad() {
-      fetch(`http://localhost:${port}/__ditto__/api/mocks`, { mode: 'no-cors' })
-        .then(() => {
-          document.getElementById('loading').style.display = 'none';
-          const iframe = document.getElementById('dashboard');
-          iframe.style.display = 'block';
-          iframe.src = url;
-        })
-        .catch(() => {
-          setTimeout(tryLoad, 200);
-        });
-    }
-    tryLoad();
+    // The Go side calls this once the page is ready, with the server's
+    // actual origin (scheme and port), e.g. "http://localhost:8888".
+    window.loadDashboard = function (origin) {
+      function tryLoad() {
+        fetch(`${origin}/__ditto__/api/mocks`, { mode: 'no-cors' })
+          .then(() => {
+            document.getElementById('loading').style.display = 'none';
+            const iframe = document.getElementById('dashboard');
+            iframe.style.display = 'block';
+            iframe.src = `${origin}/__ditto__/?desktop=1`;
+          })
+          .catch(() => {
+            setTimeout(tryLoad, 200);
+          });
+      }
+      tryLoad();
+    };
   </script>
 </body>
 </html>

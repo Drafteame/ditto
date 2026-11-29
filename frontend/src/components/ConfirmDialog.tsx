@@ -50,14 +50,19 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     [pending],
   )
 
+  // Escape cancels. It is handled in the capture phase and stopped there so
+  // the app-wide Escape shortcut does not also close what is underneath.
+  // Enter is left to the focused button: the confirm button has autoFocus,
+  // and Enter on a focused Cancel must cancel.
   useEffect(() => {
     if (!pending) return
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close(false)
-      else if (e.key === 'Enter') close(true)
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      close(false)
     }
-    document.addEventListener('keydown', handler)
-    return () => document.removeEventListener('keydown', handler)
+    document.addEventListener('keydown', handler, true)
+    return () => document.removeEventListener('keydown', handler, true)
   }, [pending, close])
 
   return (

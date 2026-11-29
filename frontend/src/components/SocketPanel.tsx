@@ -18,6 +18,7 @@ import { useChannelModeStore } from '../stores/useChannelModeStore'
 import type { ChannelMode } from '../types'
 import { formatLocalTimestamp } from '../time'
 import { virtualRange } from '../virtual'
+import { useConfirm } from './ConfirmDialog'
 
 interface SocketPanelProps {
   clients: SocketClient[]
@@ -115,7 +116,11 @@ export function SocketPanel({
     return filtered.reverse()
   }, [entries, filters])
   const eventRange = virtualRange(eventScroll.top, eventScroll.height, 36, socketEntries.length)
+  const hasSocketEntries = socketEntries.length > 0
 
+  // The list element only exists once there are entries, so measure again
+  // when it appears; otherwise a list that starts empty keeps the default
+  // height and renders blank rows until the first scroll.
   useEffect(() => {
     const el = socketListRef.current
     if (!el) return
@@ -124,7 +129,7 @@ export function SocketPanel({
     const observer = new ResizeObserver(measure)
     observer.observe(el)
     return () => observer.disconnect()
-  }, [])
+  }, [hasSocketEntries])
 
   useEffect(() => {
     if (socketListRef.current) socketListRef.current.scrollTop = 0
@@ -298,7 +303,7 @@ export function SocketPanel({
                     <select
                       className="select"
                       value={current}
-                      title={!liveTarget ? 'Configura un Live Target en Settings' : ''}
+                      title={!liveTarget ? 'Set a Live Target (WS upstream) in the sidebar first' : ''}
                       onChange={async e => {
                         const next = e.target.value as ChannelMode
                         try {
@@ -610,6 +615,7 @@ function SchemaPacksModal({
   const [uploading, setUploading] = useState(false)
   const [dragActive, setDragActive] = useState(false)
   const dragCounter = useRef(0)
+  const confirm = useConfirm()
 
   async function uploadFiles(files: File[]) {
     const accepted = files.filter(file => /\.(proto|zip)$/i.test(file.name))
@@ -692,9 +698,13 @@ function SchemaPacksModal({
   }
 
   async function handleDelete(pack: SchemaPack) {
-    if (!window.confirm(`Delete schema pack "${pack.name}"?`)) {
-      return
-    }
+    const ok = await confirm({
+      title: 'Delete schema pack?',
+      message: <>Schema pack <code className="font-mono text-fg-0">{pack.name}</code> will be deleted.</>,
+      confirmLabel: 'Delete',
+      danger: true,
+    })
+    if (!ok) return
     try {
       await onDelete(pack.id)
       showToast(`Deleted schema pack ${pack.name}`)

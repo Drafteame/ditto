@@ -1,6 +1,8 @@
 import { useState, useCallback, useMemo } from 'react'
 import type { ChannelMode, Mock, ServerInfo } from '../types'
 import * as api from '../api'
+import { copyText } from '../clipboard'
+import { useToastStore } from '../stores/useToastStore'
 import { useChannelModeStore } from '../stores/useChannelModeStore'
 import { describeSequence, worstSequenceStatus } from '../sequence'
 import { getMatchPills } from '../mockDraft'
@@ -104,15 +106,11 @@ function PortPanel({
 
   const displayPort = portValue ?? String(serverInfo?.port ?? 8888)
 
-  const handleChangePort = useCallback(async () => {
-    const port = parseInt(displayPort)
-    if (!port || port < 1024 || port > 65535) {
-      setPortError('Port must be between 1024 and 65535')
-      return
-    }
+  // Asks the server to move to `port` and follows it there. A suggested
+  // port goes through the same path as a typed one, errors included.
+  const applyPort = useCallback(async (port: number) => {
     setPortError('')
     setSuggestions([])
-
     try {
       const data = await api.changePort(port)
       if (data.error) {
@@ -122,26 +120,31 @@ function PortPanel({
       }
       showToast(`Port changed to ${data.port}, reconnecting...`)
       await api.waitForPort(data.port!)
-      window.location.href = `http://localhost:${data.port}/__ditto__/`
+      // Same scheme and host the dashboard was opened with (https, LAN IP).
+      const next = new URL(window.location.href)
+      next.port = String(data.port)
+      next.pathname = '/__ditto__/'
+      window.location.href = next.toString()
     } catch (err) {
       setPortError(`Failed to change port: ${(err as Error).message}`)
     }
-  }, [displayPort, showToast])
+  }, [showToast])
+
+  const handleChangePort = useCallback(async () => {
+    const port = parseInt(displayPort)
+    if (!port || port < 1024 || port > 65535) {
+      setPortError('Port must be between 1024 and 65535')
+      return
+    }
+    await applyPort(port)
+  }, [displayPort, applyPort])
 
   const selectPort = useCallback(
     (p: number) => {
       setPortValue(String(p))
-      setPortError('')
-      setSuggestions([])
-      api.changePort(p).then(async data => {
-        if (data.port) {
-          showToast(`Port changed to ${data.port}, reconnecting...`)
-          await api.waitForPort(data.port)
-          window.location.href = `http://localhost:${data.port}/__ditto__/`
-        }
-      })
+      void applyPort(p)
     },
-    [showToast],
+    [applyPort],
   )
 
   return (
@@ -215,7 +218,9 @@ function TargetPanel({
     if (!url) return
     try {
       await api.updateTarget(url)
+      setTargetValue(null)
       onChanged()
+      showToast('Target updated')
     } catch (err) {
       showToast(`Failed to set target: ${(err as Error).message}`, 'warn')
     }
@@ -287,10 +292,10 @@ function ConnectPanel({ serverInfo }: { serverInfo: ServerInfo | null }) {
   ]
 
   const copyUrl = (url: string) => {
-    navigator.clipboard.writeText(url).then(() => {
+    copyText(url).then(() => {
       setCopiedUrl(url)
       setTimeout(() => setCopiedUrl(null), 1200)
-    })
+    }, () => useToastStore.getState().showToast('Could not copy to the clipboard', 'warn'))
   }
 
   return (
@@ -421,7 +426,7 @@ function SavedChannelsPanel({ showToast }: { showToast: (message: string, kind?:
             <select
               className="select"
               value={mode}
-              title={!liveTarget ? 'Configura un Live Target en Settings' : ''}
+              title={!liveTarget ? 'Set a Live Target (WS upstream) in the sidebar first' : ''}
               onChange={e => setMode(e.target.value as ChannelMode)}
             >
               <option value="mock">Mock</option>

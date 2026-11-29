@@ -52,6 +52,11 @@ export const SequencesView = memo(function SequencesView({
     setSequenceSpeed: state.setSequenceSpeed,
   })))
 
+  // Player transport errors (an unknown sequence, a conflict with its
+  // current state) are shown instead of becoming unhandled rejections.
+  const report = (action: string, request: Promise<unknown>): Promise<void> =>
+    request.then(() => {}, err => showToast(`${action} failed: ${(err as Error).message}`, 'warn'))
+
   return (
     <SequencesPanel
       sequences={sequences}
@@ -64,11 +69,11 @@ export const SequencesView = memo(function SequencesView({
       onRefresh={loadSequences}
       onSave={saveSequence}
       onDelete={deleteSequence}
-      onPlay={async (id) => { await playSequence(id) }}
-      onPause={async (id) => { await pauseSequence(id) }}
-      onStop={async (id) => { await stopSequence(id) }}
-      onSeek={async (id, step) => { await seekSequence(id, step) }}
-      onSpeed={async (id, speed) => { await setSequenceSpeed(id, speed) }}
+      onPlay={id => report('Play', playSequence(id))}
+      onPause={id => report('Pause', pauseSequence(id))}
+      onStop={id => report('Stop', stopSequence(id))}
+      onSeek={(id, step) => report('Seek', seekSequence(id, step))}
+      onSpeed={(id, speed) => report('Speed change', setSequenceSpeed(id, speed))}
       showToast={showToast}
     />
   )

@@ -3,9 +3,10 @@
 import type { LogEntry, Mock, ResponseMode, SequenceStep } from './types'
 
 export interface SequenceStepDraft {
-  status: number
+  status: number // 0 means the mock's own status
   body: string // JSON as editable text
   delay: number
+  headers?: Record<string, string> // not editable in the UI; kept on save
 }
 
 export interface MockEditorState {
@@ -41,9 +42,10 @@ export function makeDefaultStep(status: number, body: string): SequenceStepDraft
 function sequenceStepsFromMock(mock: Mock): SequenceStepDraft[] {
   const steps = mock.sequence?.steps ?? []
   return steps.map(s => ({
-    status: s.status || 200,
+    status: s.status,
     body: jsonToText(s.body),
     delay: s.delay_ms || 0,
+    ...(s.headers && { headers: s.headers }),
   }))
 }
 
@@ -205,9 +207,10 @@ export function draftToMock(draft: MockDraft): { mock: MockPayload } | { error: 
         return { error: `Invalid JSON in step ${i + 1}: ${(err as Error).message}` }
       }
       serialized.push({
-        status: s.status || 200,
+        status: s.status,
         body: parsedStepBody,
         delay_ms: s.delay || 0,
+        ...(s.headers && { headers: s.headers }),
       })
     }
     mock.sequence = { steps: serialized, on_end: draft.sequenceOnEnd }

@@ -37,7 +37,12 @@ export function SearchBar({
         onChange={e => setQuery(e.target.value)}
         onKeyDown={e => {
           if (e.key === 'Enter') go(e.shiftKey ? -1 : 1)
-          if (e.key === 'Escape') handleClear()
+          // Escape clears the search first; on an empty search it falls
+          // through and closes whatever contains the search bar.
+          if (e.key === 'Escape' && query) {
+            e.stopPropagation()
+            handleClear()
+          }
         }}
       />
       <button

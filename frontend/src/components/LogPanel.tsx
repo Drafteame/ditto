@@ -41,14 +41,18 @@ export function LogPanel({
     return c
   }, [entries])
 
-  const filteredEntries = entries.filter(entry => {
-    if (activeFilter !== 'ALL' && entry.type !== activeFilter) return false
+  // Memoised: the list re-renders on every scroll event, and entries can
+  // hold 5000 rows.
+  const filteredEntries = useMemo(() => {
     const searchLower = search.toLowerCase().trim()
-    if (!searchLower) return true
-    return `${entry.method} ${entry.path} ${entry.type} ${entry.status}`
-      .toLowerCase()
-      .includes(searchLower)
-  })
+    return entries.filter(entry => {
+      if (activeFilter !== 'ALL' && entry.type !== activeFilter) return false
+      if (!searchLower) return true
+      return `${entry.method} ${entry.path} ${entry.type} ${entry.status}`
+        .toLowerCase()
+        .includes(searchLower)
+    })
+  }, [entries, activeFilter, search])
   const latestEntry = entries[entries.length - 1]
 
   useEffect(() => {

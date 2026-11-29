@@ -14,7 +14,10 @@ const sequenceMock: Mock = {
   match: { query: { page: '2' }, headers: { Authorization: 'Bearer t:1' }, body: { kind: 'new' } },
   response_mode: 'sequence',
   sequence: {
-    steps: [{ status: 202, body: { state: 'queued' }, delay_ms: 10 }, { status: 500, body: null }],
+    steps: [
+      { status: 202, headers: { 'Retry-After': '1' }, body: { state: 'queued' }, delay_ms: 10 },
+      { status: 0, body: null },
+    ],
     on_end: 'stay',
     current_step: 1,
   },
@@ -34,7 +37,12 @@ describe('createEditMockState + draftToMock', () => {
         match: { query: { page: '2' }, headers: { Authorization: 'Bearer t:1' }, body: { kind: 'new' } },
         response_mode: 'sequence',
         sequence: {
-          steps: [{ status: 202, body: { state: 'queued' }, delay_ms: 10 }, { status: 500, body: null, delay_ms: 0 }],
+          // Step headers have no field in the editor but must survive it, and a
+          // zero status (use the mock's status) must stay zero.
+          steps: [
+            { status: 202, headers: { 'Retry-After': '1' }, body: { state: 'queued' }, delay_ms: 10 },
+            { status: 0, body: null, delay_ms: 0 },
+          ],
           on_end: 'stay',
         },
       },

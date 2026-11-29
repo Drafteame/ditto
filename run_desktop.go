@@ -13,6 +13,7 @@ import (
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"ditto/internal/browser"
 	"ditto/internal/server"
@@ -54,6 +55,7 @@ func runDesktop(srv *server.Server, cfg server.Config) {
 			Assets: desktopAssets,
 		},
 		OnStartup:  app.startup,
+		OnDomReady: app.domReady,
 		OnShutdown: app.shutdown,
 		Bind: []interface{}{
 			app,
@@ -74,6 +76,14 @@ type DittoApp struct {
 
 func (a *DittoApp) startup(ctx context.Context) {
 	a.ctx = ctx
+}
+
+// domReady tells the loader page (desktop/index.html) where the dashboard
+// is. The page cannot know the port or scheme on its own, and it used to
+// assume http on 8888, so --port and --https broke the window.
+func (a *DittoApp) domReady(ctx context.Context) {
+	origin := fmt.Sprintf("%s://localhost:%d", a.scheme, a.port)
+	runtime.WindowExecJS(ctx, fmt.Sprintf("window.loadDashboard(%q)", origin))
 }
 
 func (a *DittoApp) shutdown(ctx context.Context) {

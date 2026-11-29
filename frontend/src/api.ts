@@ -495,10 +495,14 @@ export async function deleteSchemaPack(id: string): Promise<void> {
   }
 }
 
+// Polls the same scheme and host the dashboard was opened with, on the new
+// port, until the server answers there.
 export async function waitForPort(port: number, maxAttempts = 30): Promise<void> {
+  const url = new URL(`${API_BASE}/mocks`, window.location.href)
+  url.port = String(port)
   for (let i = 0; i < maxAttempts; i++) {
     try {
-      await fetch(`http://localhost:${port}/__ditto__/api/mocks`, { mode: 'no-cors' })
+      await fetch(url, { mode: 'no-cors' })
       return
     } catch {
       await new Promise(r => setTimeout(r, 200))
