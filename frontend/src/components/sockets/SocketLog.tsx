@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
-import { openLogEntry } from '../../actions'
+import { clearLog, openLogEntry } from '../../actions'
 import { useLogStore } from '../../stores/useLogStore'
 import { formatLocalTimestamp } from '../../time'
 import type { LogEvent } from '../../types'
 import { parseDispatchLogBody } from '../../payload'
 import { useVirtualList } from '../../hooks/useVirtualList'
-import { Braces } from '../icons'
+import { Braces, Trash } from '../icons'
 
 /** The socket events from the shared log, filterable and virtualised. */
 export function SocketLog() {
@@ -42,7 +42,12 @@ export function SocketLog() {
 
   return (
     <section className="socket-events">
-      <div className="panel-label">Live socket log</div>
+      <div className="panel-label flex items-center justify-between">
+        <span>Live socket log</span>
+        <button type="button" className="btn ghost" onClick={() => clearLog('socket')} data-tip="Clear the socket log (⌘L)" data-tip-side="left">
+          <Trash /> Clear
+        </button>
+      </div>
       <div className="socket-log-filters">
         {(['channel', 'client', 'direction', 'source', 'type'] as const).map(key => <label key={key}>
           <span>{key === 'type' ? 'type name' : key}</span>

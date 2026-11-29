@@ -1,0 +1,140 @@
+/* HTTP | Realtime switch in the header */
+.area-switch {
+  display: inline-flex;
+  margin-left: 6px;
+  padding: 2px;
+  gap: 2px;
+  background: var(--bg-0);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.area-switch button {
+  height: 26px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg-2);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.area-switch button:hover {
+  color: var(--fg-0);
+}
+.area-switch button[aria-pressed='true'] {
+  background: var(--bg-3);
+  color: var(--fg-0);
+}
+.area-switch .live-count {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--mock);
+  background: color-mix(in oklch, var(--mock) 16%, transparent);
+}
+
+/* Connect and Settings dialogs */
+.connect-section + .connect-section {
+  margin-top: 16px;
+}
+.connect-section h3 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+.connect-section p {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  color: var(--fg-2);
+  line-height: 1.5;
+}
+.connect-section p code,
+.settings-list code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-1);
+  background: var(--bg-code);
+  padding: 1px 5px;
+  border-radius: 3px;
+  word-break: break-all;
+}
+.connect-qr {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.connect-qr canvas {
+  width: 132px;
+  height: 132px;
+  flex-shrink: 0;
+  padding: 8px;
+  border-radius: var(--r-md);
+  background: white;
+}
+.settings-list {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 8px 12px;
+  align-items: center;
+  font-size: 12px;
+}
+.settings-list > span {
+  color: var(--fg-2);
+}
+.settings-list > label {
+  color: var(--fg-2);
+  align-self: start;
+  padding-top: 6px;
+}
+
+/* First-run steps in the empty request log */
+.empty .getting-started {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  list-style: decimal;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fg-2);
+}
+.empty .getting-started b {
+  color: var(--fg-0);
+  font-weight: 600;
+}
+.empty .getting-started li.done {
+  color: var(--fg-3);
+}
+.empty .getting-started li.done b {
+  color: var(--fg-2);
+  text-decoration: line-through;
+}
+.empty .getting-started .link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.empty .getting-started .link:hover {
+  color: var(--accent-hi);
+}

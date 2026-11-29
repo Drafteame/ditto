@@ -99,9 +99,9 @@ export async function fetchLogDetail(id: string, signal?: AbortSignal): Promise<
   }
 }
 
-/** Forgets the server's retained log, so a reload starts empty too. */
-export function clearLogs(): Promise<void> {
-  return request('/logs', { method: 'DELETE' })
+/** Forgets the server's retained log of one kind, so a reload starts without it too. */
+export function clearLogs(kind: 'http' | 'socket'): Promise<void> {
+  return request(`/logs?kind=${kind}`, { method: 'DELETE' })
 }
 
 export function fetchLogHistory(params: {
