@@ -1,5 +1,5 @@
 import { memo, useState, useEffect, useCallback, useMemo } from 'react'
-import type { LogEntry } from '../types'
+import type { LogEvent } from '../types'
 import { statusClass } from '../status'
 import { Bookmark, Clock } from './icons'
 import { formatLocalTimestamp } from '../time'
@@ -192,7 +192,7 @@ function LogRow({
   onClick,
   onSave,
 }: {
-  entry: LogEntry
+  entry: LogEvent
   selected: boolean
   onClick: () => void
   onSave: () => void

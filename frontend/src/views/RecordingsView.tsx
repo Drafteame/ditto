@@ -7,6 +7,7 @@ import { SocketEventInspector } from '../components/SocketEventInspector'
 import * as api from '../api'
 import { formatLocalTimestamp } from '../time'
 import { showToast } from '../stores/useToastStore'
+import { errorMessage } from '../errors'
 
 export const RecordingsView = memo(function RecordingsView() {
   const [name, setName] = useState('QA Recording')
@@ -45,7 +46,7 @@ export const RecordingsView = memo(function RecordingsView() {
       await startRecording(name, description)
       showToast('Recording started')
     } catch (err) {
-      showToast(`Recording failed: ${(err as Error).message}`, 'warn')
+      showToast(`Recording failed: ${errorMessage(err)}`, 'warn')
     }
   }
 
@@ -54,7 +55,7 @@ export const RecordingsView = memo(function RecordingsView() {
       await stopRecording(id)
       showToast('Recording stopped')
     } catch (err) {
-      showToast(`Stop failed: ${(err as Error).message}`, 'warn')
+      showToast(`Stop failed: ${errorMessage(err)}`, 'warn')
     }
   }
 
@@ -174,7 +175,7 @@ function RecordingDetail({
       setOffset(nextOffset)
       setSelectedFrame(null)
     } catch (err) {
-      if (!request.signal.aborted) setError((err as Error).message)
+      if (!request.signal.aborted) setError(errorMessage(err))
     } finally {
       if (!request.signal.aborted) setLoading(false)
     }

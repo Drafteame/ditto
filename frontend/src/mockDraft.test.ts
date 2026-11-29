@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createEditMockState, createNewMockState, draftToMock, getMatchPills, linesToMap, mockStateFromLogEntry } from './mockDraft'
-import type { LogEntry, Mock } from './types'
+import type { LogEvent, Mock } from './types'
 
 const sequenceMock: Mock = {
   method: 'POST',
@@ -91,7 +91,7 @@ describe('createNewMockState', () => {
 })
 
 describe('mockStateFromLogEntry', () => {
-  const entry = (overrides: Partial<LogEntry>): LogEntry => ({
+  const entry = (overrides: Partial<LogEvent>): LogEvent => ({
     id: 'log-1', timestamp: '', type: 'PROXY', method: 'GET', path: '/users?active=1', status: 200, duration_ms: 1,
     response_body: '{"users":[]}',
     ...overrides,
@@ -105,7 +105,7 @@ describe('mockStateFromLogEntry', () => {
   })
 
   it('refuses bodies that were not fully captured', () => {
-    const result = mockStateFromLogEntry(entry({ response_payload: { capture_status: 'truncated' } as LogEntry['response_payload'] }))
+    const result = mockStateFromLogEntry(entry({ response_payload: { capture_status: 'truncated' } as LogEvent['response_payload'] }))
     expect(result).toEqual({ error: expect.stringContaining('binary, incomplete, or unavailable') })
   })
 

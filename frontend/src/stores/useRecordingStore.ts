@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import * as api from '../api'
 import type { RecordingManifest } from '../types'
+import { errorMessage } from '../errors'
 
 interface RecordingStore {
   recordings: RecordingManifest[]
@@ -36,7 +37,7 @@ export const useRecordingStore = create<RecordingStore>((set, get) => ({
       const recordings = normalizeRecordings(data.recordings)
       set({ recordings, activeId: data.active_id || '', loading: false })
     } catch (err) {
-      set({ loading: false, error: (err as Error).message })
+      set({ loading: false, error: errorMessage(err) })
     }
   },
   // Mutations reload the list but leave `error` to loads: callers report

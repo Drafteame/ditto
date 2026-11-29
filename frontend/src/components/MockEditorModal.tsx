@@ -8,6 +8,7 @@ import { useConfirm } from './ConfirmDialog'
 import { JsonEditor } from './JsonEditor'
 import { showToast } from '../stores/useToastStore'
 import { Modal } from './Modal'
+import { errorMessage } from '../errors'
 
 function truncatePreview(text: string, maxLines = 6): string {
   if (!text) return ''
@@ -74,7 +75,7 @@ export function MockEditorModal({
       onClose()
       onSaved()
     } catch (err) {
-      showToast(`Failed to save mock: ${(err as Error).message}`, 'warn')
+      showToast(`Failed to save mock: ${errorMessage(err)}`, 'warn')
     }
   }, [draft, initial.editingId, onClose, onSaved])
 
@@ -100,7 +101,7 @@ export function MockEditorModal({
       onSaved()
       showToast('Mock deleted')
     } catch (err) {
-      showToast(`Failed to delete mock: ${(err as Error).message}`, 'warn')
+      showToast(`Failed to delete mock: ${errorMessage(err)}`, 'warn')
     }
   }, [initial.editingId, method, path, confirm, onClose, onSaved])
 
@@ -111,7 +112,7 @@ export function MockEditorModal({
       update({ sequenceCurrentStep: 0 })
       showToast('Sequence counter reset')
     } catch (err) {
-      showToast(`Failed to reset counter: ${(err as Error).message}`, 'warn')
+      showToast(`Failed to reset counter: ${errorMessage(err)}`, 'warn')
     }
   }, [initial.editingId, update])
 

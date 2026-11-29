@@ -5,6 +5,7 @@ import type {
   EventTemplateDispatchRequest,
   EventTemplateDispatchResult,
 } from '../types'
+import { errorMessage } from '../errors'
 
 interface EventTemplateStore {
   templates: EventTemplate[]
@@ -30,7 +31,7 @@ export const useEventTemplateStore = create<EventTemplateStore>((set, get) => ({
       const data = await api.fetchEventTemplates()
       set({ templates: data.templates, loading: false })
     } catch (err) {
-      set({ loading: false, error: (err as Error).message })
+      set({ loading: false, error: errorMessage(err) })
     }
   },
   // Mutations reload the list but leave `error` to loads: callers report

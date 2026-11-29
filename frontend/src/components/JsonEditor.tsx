@@ -6,6 +6,7 @@ import { useCopy } from '../hooks/useCopy'
 import { useSearch } from '../hooks/useSearch'
 import { Alert, Braces, Check, Copy } from './icons'
 import { SearchBar } from './SearchBar'
+import { errorMessage } from '../errors'
 
 function syncOverlayScroll(
   textarea: HTMLTextAreaElement | null,
@@ -123,7 +124,7 @@ export function JsonEditor({ value, onChange }: { value: string; onChange: (v: s
       JSON.parse(value)
       return { error: null, lineCount: lines }
     } catch (e) {
-      return { error: (e as Error).message, lineCount: lines }
+      return { error: errorMessage(e), lineCount: lines }
     }
   }, [value])
 

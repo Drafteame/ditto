@@ -1,20 +1,20 @@
 import { create } from 'zustand'
-import type { LogEntry, LogEvent } from '../types'
+import type { LogEvent } from '../types'
 import { mergeLogEvents } from '../logStream'
 
 interface LogStore {
   connected: boolean
-  logEntries: LogEntry[]
+  logEntries: LogEvent[]
   selectedLogId: string | null
-  selectedEntry: LogEntry | null
+  selectedEntry: LogEvent | null
   gapNotice: string | null
   setConnected: (connected: boolean) => void
   appendLogEvents: (events: LogEvent[]) => void
   clearLog: () => void
   selectLog: (id: string | null) => void
-  selectSummary: (entry: LogEntry) => void
+  selectSummary: (entry: LogEvent) => void
   setGapNotice: (notice: string | null) => void
-  setSelectedEntry: (entry: LogEntry | null) => void
+  setSelectedEntry: (entry: LogEvent | null) => void
 }
 
 const MAX_LOG_ENTRIES = 5000

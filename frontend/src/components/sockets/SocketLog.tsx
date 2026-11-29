@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react'
 import { openLogEntry } from '../../actions'
 import { useLogStore } from '../../stores/useLogStore'
 import { formatLocalTimestamp } from '../../time'
-import type { LogEntry } from '../../types'
-import { parseDispatchLogBody } from '../../types'
+import type { LogEvent } from '../../types'
+import { parseDispatchLogBody } from '../../payload'
 import { useVirtualList } from '../../hooks/useVirtualList'
 import { Braces } from '../icons'
 
@@ -65,7 +65,7 @@ export function SocketLog() {
   )
 }
 
-function SocketEventRow({ entry, selected, onSelect }: { entry: LogEntry; selected: boolean; onSelect: () => void }) {
+function SocketEventRow({ entry, selected, onSelect }: { entry: LogEvent; selected: boolean; onSelect: () => void }) {
   const parsed = entry.method === 'DISPATCH' ? parseDispatchLogBody(entry.response_body) : null
   const hasPayload = parsed?.payload !== undefined
   const label = parsed?.alias || parsed?.type_name || entry.alias || entry.type_name || (hasPayload ? 'JSON' : '')

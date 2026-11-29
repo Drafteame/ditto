@@ -6,7 +6,8 @@ import { useAppUiStore } from './stores/useAppUiStore'
 import { useLogStore } from './stores/useLogStore'
 import { useMockStore } from './stores/useMockStore'
 import { showToast } from './stores/useToastStore'
-import type { LogEntry } from './types'
+import type { LogEvent } from './types'
+import { errorMessage } from './errors'
 
 /** Selects a log event and loads its full detail into the drawer. */
 export function openLogEntry(id: string | null) {
@@ -23,12 +24,12 @@ export function openLogEntry(id: string | null) {
 }
 
 /** Opens the mock editor pre-filled from a logged response. */
-export async function saveLogEntryAsMock(summary: LogEntry) {
-  let entry: LogEntry
+export async function saveLogEntryAsMock(summary: LogEvent) {
+  let entry: LogEvent
   try {
     entry = await api.fetchLogDetail(summary.id)
   } catch (err) {
-    showToast(`This event is no longer available: ${(err as Error).message}`, 'warn')
+    showToast(`This event is no longer available: ${errorMessage(err)}`, 'warn')
     return
   }
   const result = mockStateFromLogEntry(entry)
@@ -53,7 +54,7 @@ export async function reloadMocks() {
   try {
     await useMockStore.getState().reloadMocks()
   } catch (err) {
-    showToast(`Failed to reload mocks: ${(err as Error).message}`, 'warn')
+    showToast(`Failed to reload mocks: ${errorMessage(err)}`, 'warn')
   }
 }
 

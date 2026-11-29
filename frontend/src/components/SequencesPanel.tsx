@@ -10,6 +10,7 @@ import { useEventTemplateStore } from '../stores/useEventTemplateStore'
 import { useSchemaStore } from '../stores/useSchemaStore'
 import { useSequenceStore, sequenceErrorMessage } from '../stores/useSequenceStore'
 import { Modal } from './Modal'
+import { errorMessage } from '../errors'
 
 interface StepDraft {
   id?: string
@@ -87,7 +88,7 @@ export const SequencesPanel = memo(function SequencesPanel() {
   // Player transport errors (an unknown sequence, a conflict with its
   // current state) are shown instead of becoming unhandled rejections.
   const report = (action: string, request: Promise<unknown>): Promise<void> =>
-    request.then(() => {}, err => showToast(`${action} failed: ${(err as Error).message}`, 'warn'))
+    request.then(() => {}, err => showToast(`${action} failed: ${errorMessage(err)}`, 'warn'))
   const onPlay = (id: string) => report('Play', store.playSequence(id))
   const onPause = (id: string) => report('Pause', store.pauseSequence(id))
   const onStop = (id: string) => report('Stop', store.stopSequence(id))
@@ -259,7 +260,7 @@ function SequenceEditorModal({
     try {
       vars = JSON.parse(state.vars || '{}')
     } catch (err) {
-      setError(`Invalid sequence vars JSON: ${(err as Error).message}`)
+      setError(`Invalid sequence vars JSON: ${errorMessage(err)}`)
       return
     }
     if (!isPlainObject(vars)) {
@@ -273,13 +274,13 @@ function SequenceEditorModal({
       try {
         payload = step.payload.trim() ? JSON.parse(step.payload) : undefined
       } catch (err) {
-        setError(`Step ${index + 1} payload JSON: ${(err as Error).message}`)
+        setError(`Step ${index + 1} payload JSON: ${errorMessage(err)}`)
         return
       }
       try {
         varsOverride = JSON.parse(step.vars_override || '{}')
       } catch (err) {
-        setError(`Step ${index + 1} vars JSON: ${(err as Error).message}`)
+        setError(`Step ${index + 1} vars JSON: ${errorMessage(err)}`)
         return
       }
       if (!isPlainObject(varsOverride)) {
@@ -313,7 +314,7 @@ function SequenceEditorModal({
         steps,
       })
     } catch (err) {
-      showToast(`Save failed: ${(err as Error).message}`, 'warn')
+      showToast(`Save failed: ${errorMessage(err)}`, 'warn')
     } finally {
       setSaving(false)
     }

@@ -1,6 +1,7 @@
 // Conversion between a Mock and the mock editor's draft, where every field
 // is editable text. Pure functions, so they can be tested without React.
-import type { LogEntry, Mock, ResponseMode, SequenceStep } from './types'
+import type { LogEvent, Mock, ResponseMode, MockSequence, MockSequenceStep } from './types'
+import { errorMessage } from './errors'
 
 export interface SequenceStepDraft {
   status: number // 0 means the mock's own status
@@ -23,7 +24,7 @@ export interface MockEditorState {
   matchOpen: boolean
   responseMode: ResponseMode
   sequenceSteps: SequenceStepDraft[]
-  sequenceOnEnd: 'loop' | 'stay' | 'reset' | 'proxy'
+  sequenceOnEnd: MockSequence['on_end']
   sequenceCurrentStep: number
 }
 
@@ -142,7 +143,7 @@ const TRANSPORT_HEADERS = new Set([
  * Builds a new-mock draft from a logged response, or explains why that
  * response cannot become a mock.
  */
-export function mockStateFromLogEntry(entry: LogEntry): { state: MockEditorState } | { error: string } {
+export function mockStateFromLogEntry(entry: LogEvent): { state: MockEditorState } | { error: string } {
   const captureStatus = entry.response_payload?.capture_status
   if (entry.error || ['binary', 'truncated', 'error', 'unavailable', 'not_captured'].includes(captureStatus ?? '')) {
     return { error: 'This response cannot be saved as a mock because its body is binary, incomplete, or unavailable.' }
@@ -166,7 +167,7 @@ export function draftToMock(draft: MockDraft): { mock: MockPayload } | { error: 
   try {
     parsedBody = JSON.parse(draft.body)
   } catch (err) {
-    return { error: `Invalid JSON in response body: ${(err as Error).message}` }
+    return { error: `Invalid JSON in response body: ${errorMessage(err)}` }
   }
 
   const match: NonNullable<Mock['match']> = {}
@@ -180,7 +181,7 @@ export function draftToMock(draft: MockDraft): { mock: MockPayload } | { error: 
     try {
       match.body = JSON.parse(draft.matchBody)
     } catch (err) {
-      return { error: `Invalid JSON in match body: ${(err as Error).message}` }
+      return { error: `Invalid JSON in match body: ${errorMessage(err)}` }
     }
   }
 
@@ -197,14 +198,14 @@ export function draftToMock(draft: MockDraft): { mock: MockPayload } | { error: 
   // Always persist both static body AND sequence steps when the user has
   // defined any — response_mode decides which one the backend serves.
   if (draft.sequenceSteps.length > 0) {
-    const serialized: SequenceStep[] = []
+    const serialized: MockSequenceStep[] = []
     for (let i = 0; i < draft.sequenceSteps.length; i++) {
       const s = draft.sequenceSteps[i]
       let parsedStepBody: unknown
       try {
         parsedStepBody = s.body.trim() ? JSON.parse(s.body) : null
       } catch (err) {
-        return { error: `Invalid JSON in step ${i + 1}: ${(err as Error).message}` }
+        return { error: `Invalid JSON in step ${i + 1}: ${errorMessage(err)}` }
       }
       serialized.push({
         status: s.status,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { describeSequence, nextCursor, worstSequenceStatus } from './sequence'
-import type { Mock, Sequence } from './types'
+import type { Mock, MockSequence } from './types'
 
 const steps = (...statuses: number[]) => statuses.map(status => ({ status, body: {} }))
 
@@ -23,7 +23,7 @@ describe('nextCursor', () => {
 })
 
 describe('describeSequence', () => {
-  const seq = (on_end: Sequence['on_end'], current_step: number): Sequence => ({ steps: steps(200, 201), on_end, current_step })
+  const seq = (on_end: MockSequence['on_end'], current_step: number): MockSequence => ({ steps: steps(200, 201), on_end, current_step })
 
   it('shows the next step', () => {
     expect(describeSequence(seq('loop', 1))?.label).toBe('2/2')
@@ -44,7 +44,7 @@ describe('describeSequence', () => {
 })
 
 describe('worstSequenceStatus', () => {
-  const mock = (status: number, on_end: Sequence['on_end'], ...stepStatuses: number[]): Mock =>
+  const mock = (status: number, on_end: MockSequence['on_end'], ...stepStatuses: number[]): Mock =>
     ({ method: 'GET', path: '/x', status, body: {}, enabled: true, source: 'x.json', sequence: { steps: steps(...stepStatuses), on_end } })
 
   it('takes the highest step status', () => {

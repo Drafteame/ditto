@@ -6,6 +6,7 @@ import type {
   PlayerState,
   SequencePlayRequest,
 } from '../types'
+import { errorMessage } from '../errors'
 
 interface SequenceStore {
   sequences: EventSequence[]
@@ -32,7 +33,7 @@ function mergeState(states: Record<string, PlayerState>, state: PlayerState) {
 /** The message for a failed sequence delete: a 409 means it is still playing. */
 export function sequenceErrorMessage(err: unknown) {
   if (err instanceof api.ApiError && err.status === 409) return 'Stop the player first.'
-  return (err as Error).message
+  return errorMessage(err)
 }
 
 export const useSequenceStore = create<SequenceStore>((set) => ({
@@ -52,7 +53,7 @@ export const useSequenceStore = create<SequenceStore>((set) => ({
       stateData.states.forEach(state => { playerStates[state.sequence_id] = state })
       set({ sequences: seqData.sequences, playerStates, waitingEvents: {}, loading: false })
     } catch (err) {
-      set({ loading: false, error: (err as Error).message })
+      set({ loading: false, error: errorMessage(err) })
     }
   },
   loadPlayerStates: async () => {
@@ -62,7 +63,7 @@ export const useSequenceStore = create<SequenceStore>((set) => ({
       data.states.forEach(state => { playerStates[state.sequence_id] = state })
       set({ playerStates, waitingEvents: {} })
     } catch (err) {
-      set({ error: (err as Error).message })
+      set({ error: errorMessage(err) })
     }
   },
   // Mutations leave `error` to loads: callers report their own failures.

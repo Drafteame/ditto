@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { LogEntry } from '../types'
+import type { LogEvent } from '../types'
 import { useLogStore } from '../stores/useLogStore'
 import * as api from '../api'
 import { CodeBlock } from './CodeBlock'
 import { DownloadCapture } from './PayloadTools'
 import { decodePayloadText, formatBytes } from '../payload'
+import { errorMessage } from '../errors'
 
-type SocketEvent = Pick<LogEntry, 'type' | 'method' | 'path' | 'timestamp'> & Partial<LogEntry>
+type SocketEvent = Pick<LogEvent, 'type' | 'method' | 'path' | 'timestamp'> & Partial<LogEvent>
 type InspectorTab = 'overview' | 'payload' | 'frame' | 'delivery'
 
 function HeaderBlock({ title, headers }: { title: string; headers?: Record<string, string[]> }) {
@@ -18,7 +19,7 @@ export function SocketEventInspector({ entry }: { entry: SocketEvent }) {
   const [tab, setTab] = useState<InspectorTab>('overview')
   const allEntries = useLogStore(state => state.logEntries)
   const selectSummary = useLogStore(state => state.selectSummary)
-  const [related, setRelated] = useState<LogEntry[]>([])
+  const [related, setRelated] = useState<LogEvent[]>([])
   const [relatedOffset, setRelatedOffset] = useState(0)
   const [relatedTotal, setRelatedTotal] = useState(0)
   const [relatedComplete, setRelatedComplete] = useState(true)
@@ -57,7 +58,7 @@ export function SocketEventInspector({ entry }: { entry: SocketEvent }) {
       setRelatedTotal(history.total)
       setRelatedComplete(history.complete)
     }).catch(error => {
-      if (!controller.signal.aborted) setRelatedError((error as Error).message)
+      if (!controller.signal.aborted) setRelatedError(errorMessage(error))
     }).finally(() => {
       if (!controller.signal.aborted) setRelatedLoading(false)
     })

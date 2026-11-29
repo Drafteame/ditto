@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { LogEntry } from '../types'
+import type { LogEvent } from '../types'
 import * as api from '../api'
 import { statusClass } from '../status'
 import { CodeBlock } from './CodeBlock'
@@ -12,11 +12,11 @@ export const DRAWER_MIN_WIDTH = 340
 export const DRAWER_MAX_WIDTH = 720
 
 interface DrawerProps {
-  entry: LogEntry
+  entry: LogEvent
   width: number
   onResize: (next: number) => void
   onClose: () => void
-  onSaveAsMock: (entry: LogEntry) => void
+  onSaveAsMock: (entry: LogEvent) => void
 }
 
 type Tab = 'overview' | 'request' | 'response'
@@ -25,7 +25,7 @@ function StatusCell({ status }: { status: number }) {
   return <span className={`st ${statusClass(status)} font-mono text-[12px]`}>{status || '-'}</span>
 }
 
-function MatchBanner({ entry, target }: { entry: LogEntry; target: string }) {
+function MatchBanner({ entry, target }: { entry: LogEvent; target: string }) {
   if (entry.error) {
     return <div className="match-banner miss"><Alert /><div className="flex-1 min-w-0"><div className="title">Request or response error</div><div className="detail">{entry.error}</div></div></div>
   }
@@ -47,7 +47,7 @@ function MatchBanner({ entry, target }: { entry: LogEntry; target: string }) {
   return <div className="match-banner miss"><Alert /><div className="flex-1 min-w-0"><div className="title">No mock, no target</div><div className="detail">Add a mock or configure a target URL to handle <code>{entry.path}</code></div></div></div>
 }
 
-function QueryRows({ entry }: { entry: LogEntry }) {
+function QueryRows({ entry }: { entry: LogEvent }) {
   let url: URL
   try { url = new URL(entry.url || entry.path, window.location.origin) } catch { return <span className="text-fg-3">No query parameters.</span> }
   const rows = [...url.searchParams.entries()]
@@ -57,7 +57,7 @@ function QueryRows({ entry }: { entry: LogEntry }) {
 
 export function Drawer({ entry, width, onResize, onClose, onSaveAsMock }: DrawerProps) {
   const [tab, setTab] = useState<Tab>('overview')
-  const [detail, setDetail] = useState<LogEntry | null>(null)
+  const [detail, setDetail] = useState<LogEvent | null>(null)
   const [detailState, setDetailState] = useState<'loading' | 'ready' | 'expired' | 'error'>('loading')
   const drawerRef = useRef<HTMLElement>(null)
 

@@ -6,6 +6,7 @@ import { useConfirm } from '../ConfirmDialog'
 import { Download, Refresh, X } from '../icons'
 import { Modal } from '../Modal'
 import type { SchemaPack } from '../../types'
+import { errorMessage } from '../../errors'
 
 /** Lists, uploads (.proto or .zip, by picker or drop) and deletes protobuf schema packs. */
 export function SchemaPacksModal({ onClose }: { onClose: () => void }) {
@@ -38,7 +39,7 @@ export function SchemaPacksModal({ onClose }: { onClose: () => void }) {
         await onUpload(file)
         ok.push(file.name)
       } catch (err) {
-        fail.push({ name: file.name, message: (err as Error).message })
+        fail.push({ name: file.name, message: errorMessage(err) })
       }
     }
     setUploading(false)
@@ -113,7 +114,7 @@ export function SchemaPacksModal({ onClose }: { onClose: () => void }) {
       await onDelete(pack.id)
       showToast(`Deleted schema pack ${pack.name}`)
     } catch (err) {
-      showToast(`Delete failed: ${(err as Error).message}`, 'warn')
+      showToast(`Delete failed: ${errorMessage(err)}`, 'warn')
     }
   }
 
