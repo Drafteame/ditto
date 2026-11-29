@@ -2,11 +2,11 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useState,
   type ReactNode,
 } from 'react'
 import { Alert } from './icons'
+import { Modal } from './Modal'
 
 export interface ConfirmOptions {
   title?: string
@@ -50,33 +50,15 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     [pending],
   )
 
-  // Escape cancels. It is handled in the capture phase and stopped there so
-  // the app-wide Escape shortcut does not also close what is underneath.
-  // Enter is left to the focused button: the confirm button has autoFocus,
-  // and Enter on a focused Cancel must cancel.
-  useEffect(() => {
-    if (!pending) return
-    const handler = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      e.stopPropagation()
-      close(false)
-    }
-    document.addEventListener('keydown', handler, true)
-    return () => document.removeEventListener('keydown', handler, true)
-  }, [pending, close])
+  // Escape and outside clicks cancel through Modal. Enter is left to the
+  // focused button: the confirm button has autoFocus, and Enter on a
+  // focused Cancel must cancel.
 
   return (
     <ConfirmContext.Provider value={confirm}>
       {children}
       {pending && (
-        <div className="modal-scrim" onMouseDown={() => close(false)}>
-          <div
-            className="modal"
-            onMouseDown={e => e.stopPropagation()}
-            style={{ width: 420 }}
-            role="dialog"
-            aria-modal="true"
-          >
+        <Modal label={pending.opts.title ?? 'Confirm'} onClose={() => close(false)} style={{ width: 420 }}>
             <div className="modal-head">
               <div
                 className="flex items-center justify-center w-7 h-7 rounded-md"
@@ -107,8 +89,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
                 {pending.opts.confirmLabel ?? 'Confirm'}
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </ConfirmContext.Provider>
   )

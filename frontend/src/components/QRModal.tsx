@@ -1,6 +1,7 @@
-import { useEffect, useRef, useCallback } from 'react'
+import { useEffect, useRef } from 'react'
 import * as api from '../api'
 import { X } from './icons'
+import { Modal } from './Modal'
 
 interface QRModalProps {
   onClose: () => void
@@ -28,20 +29,8 @@ export function QRModal({ onClose }: QRModalProps) {
       })
   }, [])
 
-  const handleOverlayMouseDown = useCallback(
-    (e: React.MouseEvent) => {
-      if (e.target === e.currentTarget) onClose()
-    },
-    [onClose],
-  )
-
   return (
-    <div onMouseDown={handleOverlayMouseDown} className="modal-scrim">
-      <div
-        onMouseDown={e => e.stopPropagation()}
-        className="modal"
-        style={{ width: 360 }}
-      >
+    <Modal label="Open on your phone" onClose={onClose} style={{ width: 360 }}>
         <div className="modal-head">
           <h2>Open on your phone</h2>
           <div className="flex-1" />
@@ -59,7 +48,6 @@ export function QRModal({ onClose }: QRModalProps) {
             className="font-mono text-[11px] text-accent mt-4 break-all"
           />
         </div>
-      </div>
-    </div>
+    </Modal>
   )
 }

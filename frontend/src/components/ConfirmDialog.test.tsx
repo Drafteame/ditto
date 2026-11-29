@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, expect, it } from 'vitest'
 import { ConfirmProvider, useConfirm } from './ConfirmDialog'
 
 afterEach(cleanup)
@@ -40,17 +40,18 @@ it('does not confirm when Enter is pressed on a focused Cancel', async () => {
   expect(dialog.answer()).toBe(false)
 })
 
-it('cancels on Escape without letting it reach the app-wide shortcut', async () => {
-  const appShortcut = vi.fn()
-  document.addEventListener('keydown', appShortcut)
+it('cancels on Escape and marks it handled, so the app-wide shortcut ignores it', async () => {
+  const seenByApp: boolean[] = []
+  const appShortcut = (e: KeyboardEvent) => seenByApp.push(e.defaultPrevented)
+  window.addEventListener('keydown', appShortcut)
   try {
     const dialog = openConfirm()
     fireEvent.keyDown(screen.getByRole('button', { name: 'Delete' }), { key: 'Escape' })
     await flush()
     expect(dialog.answer()).toBe(false)
-    expect(appShortcut).not.toHaveBeenCalled()
+    expect(seenByApp).toEqual([true])
     expect(screen.queryByRole('dialog')).toBeNull()
   } finally {
-    document.removeEventListener('keydown', appShortcut)
+    window.removeEventListener('keydown', appShortcut)
   }
 })

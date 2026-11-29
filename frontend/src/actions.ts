@@ -57,10 +57,7 @@ export async function reloadMocks() {
   }
 }
 
-/** Closes the topmost layer only: the mock editor, then the QR code, then the event drawer. */
-export function closeTopLayer() {
-  const ui = useAppUiStore.getState()
-  if (ui.modalState) ui.setModalState(null)
-  else if (ui.qrOpen) ui.setQrOpen(false)
-  else useLogStore.getState().selectLog(null)
+/** Closes the event drawer. Modals close themselves on Escape first. */
+export function closeDrawer() {
+  useLogStore.getState().selectLog(null)
 }

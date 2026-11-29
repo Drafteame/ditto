@@ -1,9 +1,9 @@
-import { memo, useState, useRef, useEffect, useCallback, useMemo } from 'react'
+import { memo, useState, useEffect, useCallback, useMemo } from 'react'
 import type { LogEntry } from '../types'
 import { statusClass } from '../status'
 import { Bookmark, Clock } from './icons'
 import { formatLocalTimestamp } from '../time'
-import { virtualRange } from '../virtual'
+import { useVirtualList } from '../hooks/useVirtualList'
 import { openLogEntry, saveLogEntryAsMock } from '../actions'
 import { useLogStore } from '../stores/useLogStore'
 import { useMockStore } from '../stores/useMockStore'
@@ -25,8 +25,6 @@ export const LogPanel = memo(function LogPanel() {
   const [activeFilter, setActiveFilter] = useState<FilterType>('ALL')
   const [autoScroll, setAutoScroll] = useState(true)
   const [showJump, setShowJump] = useState(false)
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [scroll, setScroll] = useState({ top: 0, height: 600 })
 
   const counts = useMemo(() => {
     const c = { ALL: entries.length, MOCK: 0, PROXY: 0, MISS: 0, SOCKET: 0 } as Record<FilterType, number>
@@ -49,30 +47,35 @@ export const LogPanel = memo(function LogPanel() {
     })
   }, [entries, activeFilter, search])
   const latestEntry = entries[entries.length - 1]
+  // The header row (36px) sits inside the scroll container.
+  const { ref: listRef, range, viewportHeight, onScroll, scrollToTop, scrollToBottom } = useVirtualList({ count: filteredEntries.length, rowHeight: 36, headerHeight: 36 })
 
   useEffect(() => {
-    if (autoScroll && containerRef.current) {
-      containerRef.current.scrollTop = containerRef.current.scrollHeight
+    if (autoScroll) {
+      scrollToBottom()
     } else if (!autoScroll && entries.length > 0) {
       setShowJump(true)
     }
-  }, [latestEntry?.cursor, latestEntry?.id, autoScroll])
+  }, [latestEntry?.cursor, latestEntry?.id, autoScroll, entries.length, scrollToBottom])
 
-  const handleScroll = useCallback(() => {
-    const el = containerRef.current
-    if (!el) return
+  // The tab is hidden with display: none while another tab is shown, so
+  // entries that arrive meanwhile cannot be scrolled to. Follow the latest
+  // entry again once the list is visible (or resized).
+  useEffect(() => {
+    if (autoScroll) scrollToBottom()
+  }, [viewportHeight, autoScroll, scrollToBottom])
+
+  const handleScroll = useCallback((el: HTMLDivElement) => {
     const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 50
     setAutoScroll(atBottom)
     if (atBottom) setShowJump(false)
   }, [])
 
   const jumpToLatest = useCallback(() => {
-    if (containerRef.current) {
-      containerRef.current.scrollTop = containerRef.current.scrollHeight
-    }
+    scrollToBottom()
     setAutoScroll(true)
     setShowJump(false)
-  }, [])
+  }, [scrollToBottom])
 
   const handleRowClick = useCallback(
     (id: string) => {
@@ -82,22 +85,6 @@ export const LogPanel = memo(function LogPanel() {
   )
 
   const isEmpty = entries.length === 0
-  const range = virtualRange(Math.max(0, scroll.top - 36), Math.max(36, scroll.height - 36), 36, filteredEntries.length)
-
-  useEffect(() => {
-    const el = containerRef.current
-    if (!el) return
-    const measure = () => setScroll({ top: el.scrollTop, height: el.clientHeight })
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [isEmpty])
-
-  useEffect(() => {
-    if (containerRef.current) containerRef.current.scrollTop = 0
-    setScroll(current => ({ ...current, top: 0 }))
-  }, [search, activeFilter])
 
   return (
     <section className="flex-1 flex flex-col min-w-0 bg-bg-0 relative overflow-hidden">
@@ -108,7 +95,7 @@ export const LogPanel = memo(function LogPanel() {
             id={LOG_SEARCH_INPUT_ID}
             type="text"
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={e => { setSearch(e.target.value); scrollToTop() }}
             placeholder="Filter by path, method…  (⌘K)"
             className="filter-input w-full"
             title="Filter requests (⌘K)"
@@ -116,7 +103,7 @@ export const LogPanel = memo(function LogPanel() {
           {search && (
             <button
               type="button"
-              onClick={() => setSearch('')}
+              onClick={() => { setSearch(''); scrollToTop() }}
               className="absolute right-2 top-1/2 -translate-y-1/2 bg-transparent border-0 text-fg-3 text-sm cursor-pointer px-1 leading-none hover:text-fg-0"
               aria-label="Clear search"
             >
@@ -130,7 +117,7 @@ export const LogPanel = memo(function LogPanel() {
               key={t}
               type="button"
               className={`${activeFilter === t ? 'active' : ''} t-${t}`}
-              onClick={() => setActiveFilter(t)}
+              onClick={() => { setActiveFilter(t); scrollToTop() }}
             >
               {t}
               <span className="c">{counts[t] || 0}</span>
@@ -163,7 +150,7 @@ export const LogPanel = memo(function LogPanel() {
           )}
         </div>
       ) : (
-        <div ref={containerRef} onScroll={event => { handleScroll(); setScroll({ top: event.currentTarget.scrollTop, height: event.currentTarget.clientHeight }) }} className="log-table">
+        <div ref={listRef} onScroll={event => { handleScroll(event.currentTarget); onScroll(event) }} className="log-table">
           <div className="log-row-head">
             <span>Time</span>
             <span>Type</span>

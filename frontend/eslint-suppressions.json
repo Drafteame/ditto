@@ -5,27 +5,11 @@
     }
   },
   "src/components/LogPanel.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 2
-    }
-  },
-  "src/components/MockEditorModal.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    },
     "react-hooks/set-state-in-effect": {
       "count": 1
     }
   },
   "src/components/SocketEventInspector.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 2
-    }
-  },
-  "src/components/SocketPanel.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 2
     }

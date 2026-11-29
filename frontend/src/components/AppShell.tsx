@@ -6,7 +6,7 @@ import { useLogStore } from '../stores/useLogStore'
 import { useMockStore } from '../stores/useMockStore'
 import { Header } from './Header'
 import { UpdateBanner } from './UpdateBanner'
-import { Sidebar, CollapsedSidebarRail } from './Sidebar'
+import { Sidebar, CollapsedSidebarRail } from './sidebar/Sidebar'
 import { Drawer } from './Drawer'
 import { MainTabs } from './MainTabs'
 import { MockEditorModal } from './MockEditorModal'
@@ -84,6 +84,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {ui.modalState && (
         <MockEditorModal
+          key={ui.modalState.editingId ?? 'new'}
           state={ui.modalState}
           onClose={() => ui.setModalState(null)}
           onSaved={loadMocks}

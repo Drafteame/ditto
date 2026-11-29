@@ -16,8 +16,9 @@ export function useAppShortcuts({
 }: AppShortcutHandlers) {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      // An open modal handles Escape first and marks it handled.
       if (e.key === 'Escape') {
-        onEscape()
+        if (!e.defaultPrevented) onEscape()
         return
       }
 
@@ -42,7 +43,8 @@ export function useAppShortcuts({
         onClearLog()
       }
     }
-    document.addEventListener('keydown', handler)
-    return () => document.removeEventListener('keydown', handler)
+    // On window, so it runs after the modals' listeners on document.
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
   }, [onClearLog, onEscape, onToggleSidebar, onToggleSidebarCollapsed])
 }
