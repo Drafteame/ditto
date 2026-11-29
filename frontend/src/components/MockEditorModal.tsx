@@ -112,11 +112,14 @@ export function MockEditorModal({
     try {
       await api.resetSequence(initial.editingId)
       update({ sequenceCurrentStep: 0 })
+      // Reload the mock list too, so the sidebar's step badge shows the
+      // reset; the open draft is local state and is not affected.
+      onSaved()
       showToast('Sequence counter reset')
     } catch (err) {
       showToast(`Failed to reset counter: ${errorMessage(err)}`, 'warn')
     }
-  }, [initial.editingId, update])
+  }, [initial.editingId, update, onSaved])
 
   const addStep = useCallback(() => {
     const base = sequenceSteps.length > 0 ? sequenceSteps[sequenceSteps.length - 1] : { status: status || 200, body: '{}', delay: 0 }
