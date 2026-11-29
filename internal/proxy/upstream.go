@@ -33,11 +33,21 @@ func NewUpstream(target string) (*Upstream, error) {
 	return u, nil
 }
 
-// SetTarget replaces the target.
+// SetTarget replaces the target with an http:// or https:// URL; "" clears
+// it, so unmatched requests become MISS instead of being proxied.
 func (u *Upstream) SetTarget(target string) error {
+	if target == "" {
+		u.mu.Lock()
+		u.proxy, u.target, u.targetURL = nil, "", nil
+		u.mu.Unlock()
+		return nil
+	}
 	targetURL, err := url.Parse(target)
 	if err != nil {
 		return fmt.Errorf("invalid target URL: %w", err)
+	}
+	if (targetURL.Scheme != "http" && targetURL.Scheme != "https") || targetURL.Host == "" {
+		return fmt.Errorf("target URL %q must start with http:// or https:// and include a host", target)
 	}
 
 	rp := &httputil.ReverseProxy{

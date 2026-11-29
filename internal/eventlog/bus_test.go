@@ -245,3 +245,24 @@ func TestEventBusPublishUnsubscribeRace(t *testing.T) {
 	close(done)
 	drainWG.Wait()
 }
+
+func TestBusClearEmptiesReplayWithoutReportingAGap(t *testing.T) {
+	bus := NewBus(nil)
+	bus.Publish(Event{Type: "MOCK", Method: "GET", Path: "/a"})
+	bus.Publish(Event{Type: "MOCK", Method: "GET", Path: "/b"})
+	latest := bus.History(HistoryQuery{}).LatestCursor
+
+	bus.Clear()
+	if _, replay, _ := bus.SubscribeAfter(""); len(replay) != 0 {
+		t.Fatalf("replay after Clear = %d events, want 0", len(replay))
+	}
+	if _, _, gap := bus.SubscribeAfter(latest); gap != nil {
+		t.Fatalf("an up-to-date cursor after Clear reported gap %+v", gap)
+	}
+
+	bus.Publish(Event{Type: "MOCK", Method: "GET", Path: "/c"})
+	_, replay, gap := bus.SubscribeAfter(latest)
+	if gap != nil || len(replay) != 1 || replay[0].Path != "/c" {
+		t.Fatalf("after Clear and one event: replay %d, gap %+v; want only /c", len(replay), gap)
+	}
+}

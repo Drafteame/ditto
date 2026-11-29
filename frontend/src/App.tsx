@@ -1,10 +1,9 @@
 import { useEffect } from 'react'
 import * as api from './api'
-import { closeDrawer } from './actions'
+import { clearLog, closeDrawer } from './actions'
 import { useAppShortcuts } from './hooks/useAppShortcuts'
 import { loadAll, startLiveUpdates } from './live'
 import { useAppUiStore } from './stores/useAppUiStore'
-import { useLogStore } from './stores/useLogStore'
 import { AppShell } from './components/AppShell'
 import { LogPanel } from './components/LogPanel'
 import { EventTemplatesPanel } from './components/EventTemplatesPanel'
@@ -17,7 +16,6 @@ const viewNames = Object.keys(views) as (keyof typeof views)[]
 
 // Store actions are stable, so they can be read once.
 const { setUpdateInfo, toggleSidebarOpen, toggleSidebarCollapsed } = useAppUiStore.getState()
-const { clearLog } = useLogStore.getState()
 
 export default function App() {
   const activeView = useAppUiStore(state => state.activeView)

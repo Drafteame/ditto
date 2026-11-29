@@ -5,6 +5,7 @@ import type { LogEvent, Mock, ServerInfo } from '../types'
 
 interface MockStore {
   mocks: Mock[]
+  loadErrors: string[]
   serverInfo: ServerInfo | null
   loadMocks: () => Promise<void>
   reloadMocks: () => Promise<void>
@@ -13,12 +14,13 @@ interface MockStore {
 
 export const useMockStore = create<MockStore>((set, get) => ({
   mocks: [],
+  loadErrors: [],
   serverInfo: null,
 
   loadMocks: async () => {
     try {
       const data = await api.fetchMocks()
-      set({ mocks: data.mocks, serverInfo: data.info })
+      set({ mocks: data.mocks, loadErrors: data.load_errors ?? [], serverInfo: data.info })
     } catch (err) {
       console.error('Failed to load mocks:', err)
     }

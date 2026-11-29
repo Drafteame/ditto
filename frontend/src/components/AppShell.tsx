@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { createMock, editMock, reloadMocks, saveLogEntryAsMock } from '../actions'
+import { clearLog, createMock, editMock, reloadMocks, saveLogEntryAsMock } from '../actions'
 import { useAppUiStore } from '../stores/useAppUiStore'
 import { useLogStore } from '../stores/useLogStore'
 import { useMockStore } from '../stores/useMockStore'
@@ -24,11 +24,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     serverInfo: state.serverInfo,
     loadMocks: state.loadMocks,
   })))
-  const { connected, selectedEntry, gapNotice, clearLog, selectLog, setGapNotice } = useLogStore(useShallow(state => ({
+  const { connected, selectedEntry, gapNotice, selectLog, setGapNotice } = useLogStore(useShallow(state => ({
     connected: state.connected,
     selectedEntry: state.selectedEntry,
     gapNotice: state.gapNotice,
-    clearLog: state.clearLog,
     selectLog: state.selectLog,
     setGapNotice: state.setGapNotice,
   })))

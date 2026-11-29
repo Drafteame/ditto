@@ -62,7 +62,8 @@ func (a *API) setTarget(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
-// saveTarget changes the proxy target and saves it for the next run.
+// saveTarget changes the proxy target, or clears it when empty, and saves it
+// for the next run.
 func (a *API) saveTarget(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Target string `json:"target"`
@@ -193,8 +194,9 @@ func (a *API) checkPortAvailable(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, resp)
 }
 
-// changePort saves the new port and moves the server to it. The response is
-// sent first; this connection survives the listener swap.
+// changePort moves the server to the new port and saves it once the move
+// worked. The response goes out on this connection, which survives the old
+// listener closing.
 func (a *API) changePort(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Port int `json:"port"`
@@ -202,7 +204,15 @@ func (a *API) changePort(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &req, true) {
 		return
 	}
+	if req.Port == a.Listener.Port() {
+		writeJSON(w, http.StatusOK, portResponse{Port: req.Port})
+		return
+	}
 	if err := checkPort(req.Port); err != nil {
+		writeJSON(w, http.StatusConflict, portResponse{Error: err.Error(), Suggestions: suggestPorts(req.Port)})
+		return
+	}
+	if err := a.Listener.Restart(req.Port); err != nil {
 		writeJSON(w, http.StatusConflict, portResponse{Error: err.Error(), Suggestions: suggestPorts(req.Port)})
 		return
 	}
@@ -212,10 +222,4 @@ func (a *API) changePort(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeJSON(w, http.StatusOK, portResponse{Port: req.Port})
-	if f, ok := w.(http.Flusher); ok {
-		f.Flush()
-	}
-	if err := a.Listener.Restart(req.Port); err != nil {
-		slog.Error("port change failed", "port", req.Port, "err", err)
-	}
 }

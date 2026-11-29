@@ -72,6 +72,12 @@ export function createNewMockState(
     queryString = cleanPath.slice(queryIdx + 1)
     cleanPath = cleanPath.slice(0, queryIdx)
   }
+  // The log shows the raw request URI; mocks match the decoded path.
+  try {
+    cleanPath = decodeURIComponent(cleanPath)
+  } catch {
+    // Not valid percent-encoding: keep it as typed.
+  }
 
   let prettyBody: string
   try {
@@ -80,9 +86,10 @@ export function createNewMockState(
     prettyBody = responseBody || '{}'
   }
 
-  const matchQuery = queryString
-    ? new URLSearchParams(queryString).toString().split('&').join('\n')
-    : ''
+  // Decoded values, as the server compares them (email=a@b.com, not a%40b.com).
+  const matchQuery = [...new URLSearchParams(queryString)]
+    .map(([name, value]) => `${name}=${value}`)
+    .join('\n')
 
   return {
     editingId: null,
@@ -137,6 +144,8 @@ export function createEditMockState(mock: Mock): MockEditorState {
 const TRANSPORT_HEADERS = new Set([
   'connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization', 'te', 'trailer',
   'transfer-encoding', 'upgrade', 'content-length', 'content-encoding', 'set-cookie',
+  // A mock would freeze it at the capture time.
+  'date',
 ])
 
 /**

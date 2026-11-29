@@ -13,12 +13,12 @@ import (
 
 func TestChannelModeRegistryGetSetSnapshotAndPersistence(t *testing.T) {
 	dir := t.TempDir()
-	reg, err := NewRegistry(dir, eventlog.NewBus(nil))
+	reg, err := NewRegistry(dir, eventlog.NewBus(nil), nil)
 	if err != nil {
 		t.Fatalf("NewRegistry() error = %v", err)
 	}
-	if got := reg.Get("/scores").Mode; got != Default {
-		t.Fatalf("default mode = %s, want %s", got, Default)
+	if got := reg.Get("/scores").Mode; got != Mock {
+		t.Fatalf("default mode without a live target = %s, want %s", got, Mock)
 	}
 	if err := reg.Set(Config{Channel: "/scores", Mode: Mixed, RateCapHz: 25}); err != nil {
 		t.Fatalf("Set() error = %v", err)
@@ -37,7 +37,7 @@ func TestChannelModeRegistryGetSetSnapshotAndPersistence(t *testing.T) {
 	if err := json.Unmarshal(data, &state); err != nil {
 		t.Fatalf("state.json invalid JSON: %v", err)
 	}
-	reloaded, err := NewRegistry(dir, nil)
+	reloaded, err := NewRegistry(dir, nil, nil)
 	if err != nil {
 		t.Fatalf("reload error = %v", err)
 	}
@@ -47,7 +47,7 @@ func TestChannelModeRegistryGetSetSnapshotAndPersistence(t *testing.T) {
 }
 
 func TestChannelModeRegistryConcurrentSetGet(t *testing.T) {
-	reg, err := NewRegistry(t.TempDir(), nil)
+	reg, err := NewRegistry(t.TempDir(), nil, nil)
 	if err != nil {
 		t.Fatalf("NewRegistry() error = %v", err)
 	}
@@ -65,7 +65,7 @@ func TestChannelModeRegistryConcurrentSetGet(t *testing.T) {
 }
 
 func TestChannelModeRegistrySetPreservesRecordingID(t *testing.T) {
-	reg, err := NewRegistry(t.TempDir(), nil)
+	reg, err := NewRegistry(t.TempDir(), nil, nil)
 	if err != nil {
 		t.Fatalf("NewRegistry() error = %v", err)
 	}
@@ -83,7 +83,7 @@ func TestChannelModeRegistrySetPreservesRecordingID(t *testing.T) {
 
 func TestChannelModeRegistryPersistsExplicitMockMode(t *testing.T) {
 	dir := t.TempDir()
-	reg, err := NewRegistry(dir, nil)
+	reg, err := NewRegistry(dir, nil, nil)
 	if err != nil {
 		t.Fatalf("NewRegistry() error = %v", err)
 	}
@@ -93,7 +93,7 @@ func TestChannelModeRegistryPersistsExplicitMockMode(t *testing.T) {
 	if got := reg.Snapshot(); len(got) != 1 || got[0].Channel != "/known" || got[0].Mode != Mock {
 		t.Fatalf("Snapshot() = %#v, want explicit mock channel", got)
 	}
-	reloaded, err := NewRegistry(dir, nil)
+	reloaded, err := NewRegistry(dir, nil, nil)
 	if err != nil {
 		t.Fatalf("reload error = %v", err)
 	}
@@ -104,7 +104,7 @@ func TestChannelModeRegistryPersistsExplicitMockMode(t *testing.T) {
 
 func TestChannelModeRegistryDelete(t *testing.T) {
 	dir := t.TempDir()
-	reg, err := NewRegistry(dir, nil)
+	reg, err := NewRegistry(dir, nil, nil)
 	if err != nil {
 		t.Fatalf("NewRegistry() error = %v", err)
 	}
@@ -117,7 +117,7 @@ func TestChannelModeRegistryDelete(t *testing.T) {
 	if got := reg.Snapshot(); len(got) != 0 {
 		t.Fatalf("Snapshot() = %#v, want empty", got)
 	}
-	reloaded, err := NewRegistry(dir, nil)
+	reloaded, err := NewRegistry(dir, nil, nil)
 	if err != nil {
 		t.Fatalf("reload error = %v", err)
 	}
@@ -127,11 +127,26 @@ func TestChannelModeRegistryDelete(t *testing.T) {
 }
 
 func TestChannelModeRegistryDeleteNotFound(t *testing.T) {
-	reg, err := NewRegistry(t.TempDir(), nil)
+	reg, err := NewRegistry(t.TempDir(), nil, nil)
 	if err != nil {
 		t.Fatalf("NewRegistry() error = %v", err)
 	}
 	if err := reg.Delete("/missing"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("Delete() error = %v, want ErrNotFound", err)
+	}
+}
+
+func TestChannelModeDefaultFollowsLiveTarget(t *testing.T) {
+	target := ""
+	reg, err := NewRegistry(t.TempDir(), nil, func() bool { return target != "" })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := reg.Get("/scores").Mode; got != Mock {
+		t.Fatalf("without a live target: mode = %s, want %s", got, Mock)
+	}
+	target = "wss://example.test"
+	if got := reg.Get("/scores").Mode; got != Mixed {
+		t.Fatalf("with a live target: mode = %s, want %s", got, Mixed)
 	}
 }

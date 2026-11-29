@@ -494,6 +494,18 @@ func OriginAllowed(r *http.Request) bool {
 	return isAllowedOriginForRequest(origin, r.Host, r.RemoteAddr)
 }
 
+// AppOriginAllowed is OriginAllowed for the app's own WebSocket and the
+// proxied tunnel. Native clients (dart:io, OkHttp, URLSession) send no
+// Origin, and a physical device connects from the LAN, so a request with no
+// Origin or Referer is allowed. Browsers always send Origin on a WebSocket
+// handshake, so cross-site pages are still rejected.
+func AppOriginAllowed(r *http.Request) bool {
+	if r.Header.Get("Origin") == "" && r.Header.Get("Referer") == "" {
+		return true
+	}
+	return OriginAllowed(r)
+}
+
 func isAllowedOriginForRequest(raw, requestHost, remoteAddr string) bool {
 	if isLoopbackRemote(remoteAddr) && isLocalDevOrigin(raw) {
 		return true
@@ -569,7 +581,7 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		logHandshakeFailure(err)
 		return
 	}
-	if !OriginAllowed(r) {
+	if !AppOriginAllowed(r) {
 		err := errors.New("origin not allowed")
 		http.Error(cw, err.Error(), http.StatusForbidden)
 		logHandshakeFailure(err)

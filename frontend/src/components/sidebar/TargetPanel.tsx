@@ -21,12 +21,15 @@ export function TargetPanel({
 
   const handleUpdate = useCallback(async () => {
     const url = displayTarget.trim()
-    if (!url) return
+    if (url && !/^https?:\/\/[^/]/i.test(url)) {
+      showToast('Target URL must start with http:// or https://', 'warn')
+      return
+    }
     try {
       await api.updateTarget(url)
       setTargetValue(null)
       onChanged()
-      showToast('Target updated')
+      showToast(url ? 'Target updated' : 'Target cleared: unmatched requests are not proxied')
     } catch (err) {
       showToast(`Failed to set target: ${errorMessage(err)}`, 'warn')
     }

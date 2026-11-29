@@ -426,6 +426,19 @@ func TestSocketOriginPolicy(t *testing.T) {
 	}
 }
 
+func TestAppOriginAllowsNativeClientsFromTheLAN(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/__ditto__/socket", nil)
+	req.Host = "192.168.1.10:8888"
+	req.RemoteAddr = "192.168.1.20:55555"
+	if !AppOriginAllowed(req) {
+		t.Fatal("a LAN client with no Origin was rejected")
+	}
+	req.Header.Set("Origin", "https://evil.example")
+	if AppOriginAllowed(req) {
+		t.Fatal("a cross-site browser origin was allowed")
+	}
+}
+
 func TestSocketHubRejectsForbiddenOriginHandshake(t *testing.T) {
 	hub := NewHub(Config{Bus: eventlog.NewBus(nil)})
 	server := httptest.NewServer(http.HandlerFunc(hub.ServeHTTP))
@@ -803,7 +816,7 @@ func TestBundledRelayProfileDispatchesRelayEnvelope(t *testing.T) {
 }
 
 func TestHubDispatchSuppressedByMode(t *testing.T) {
-	reg, err := channelmode.NewRegistry(t.TempDir(), nil)
+	reg, err := channelmode.NewRegistry(t.TempDir(), nil, nil)
 	if err != nil {
 		t.Fatalf("channelmode.NewRegistry() error = %v", err)
 	}
@@ -844,7 +857,7 @@ func TestRecordingBurstKeepsAllFramesAndCoalescesLog(t *testing.T) {
 	bus := eventlog.NewBus(nil)
 	events := bus.Subscribe()
 	defer bus.Unsubscribe(events)
-	modes, err := channelmode.NewRegistry(t.TempDir(), bus)
+	modes, err := channelmode.NewRegistry(t.TempDir(), bus, nil)
 	if err != nil {
 		t.Fatalf("channelmode.NewRegistry() error = %v", err)
 	}
@@ -923,7 +936,7 @@ func TestSocketFrameDecodeKeepsWireErrorsSeparateFromTransportErrors(t *testing.
 
 func TestMixedModeLocalDispatchIsRecorded(t *testing.T) {
 	bus := eventlog.NewBus(nil)
-	modes, err := channelmode.NewRegistry(t.TempDir(), bus)
+	modes, err := channelmode.NewRegistry(t.TempDir(), bus, nil)
 	if err != nil {
 		t.Fatalf("channelmode.NewRegistry() error = %v", err)
 	}

@@ -175,6 +175,14 @@ func (b *Bus) SubscribeAfter(cursor string) (chan Event, []Event, *HistoryGap) {
 	return ch, history.Events, history.Gap
 }
 
+// Clear forgets every retained event, so later replays and history start
+// after it. Cursors keep counting, so clients' cursors stay valid.
+func (b *Bus) Clear() {
+	b.mu.Lock()
+	b.retained, b.retainedBytes = nil, 0
+	b.mu.Unlock()
+}
+
 // Summaries returns every retained event without its bodies.
 func (b *Bus) Summaries() []Event {
 	b.mu.Lock()
@@ -238,7 +246,7 @@ func (b *Bus) historyLocked(q HistoryQuery) History {
 		result.OldestCursor = b.retained[0].event.Cursor
 	}
 	result.LatestCursor = b.latestCursorLocked()
-	if len(b.retained) == 0 && b.nextSeq > 0 && from == "" && to == "" &&
+	if len(b.retained) == 0 && b.nextSeq > sinceSeq && from == "" && to == "" &&
 		(cursor != "" || channel == "" && method == "" && direction == "" && source == "" && dispatchID == "") {
 		if result.Gap == nil {
 			result.Gap = &HistoryGap{Reason: "retention_empty", To: result.LatestCursor}

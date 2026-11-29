@@ -138,7 +138,7 @@ func TestStoreAddressesMocksByFileName(t *testing.T) {
 	if err := store.Delete("a.json"); err != nil {
 		t.Fatal(err)
 	}
-	if found, _ := store.Toggle("b.json"); !found {
+	if _, err := store.Toggle("b.json"); err != nil {
 		t.Fatal("b.json not found after deleting a.json")
 	}
 	if err := store.Delete("a.json"); !errors.Is(err, ErrNotFound) {
@@ -168,5 +168,60 @@ func TestStoreRejectsUnsafeOrDuplicateSources(t *testing.T) {
 	}
 	if _, err := store.Update("a.json", Mock{Method: "GET", Path: "/a", Source: "../escape.json"}); err == nil {
 		t.Error("Update renaming to ../escape.json succeeded")
+	}
+}
+
+func TestStoreKeepsEnabledStateAndSkipsBadFilesAcrossLoads(t *testing.T) {
+	dir := t.TempDir()
+	store := NewStore(dir)
+	for _, src := range []string{"a.json", "b.json"} {
+		if _, err := store.Create(Mock{Method: "GET", Path: "/" + src, Source: src}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := store.Toggle("a.json"); err != nil {
+		t.Fatal(err)
+	}
+	// Two legacy files for the same route, both without "disabled".
+	for _, src := range []string{"dup1.json", "dup2.json"} {
+		if err := os.WriteFile(filepath.Join(dir, src), []byte(`{"method":"GET","path":"/dup","body":{}}`), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(dir, "broken.json"), []byte(`{`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := store.Load(); err != nil {
+		t.Fatalf("Load with a broken file: %v", err)
+	}
+	enabled := map[string]bool{}
+	for _, m := range store.All() {
+		enabled[m.Source] = m.Enabled
+	}
+	want := map[string]bool{"a.json": false, "b.json": true, "dup1.json": true, "dup2.json": false}
+	for src, w := range want {
+		if enabled[src] != w {
+			t.Errorf("%s enabled = %v, want %v", src, enabled[src], w)
+		}
+	}
+	if errs := store.LoadErrors(); len(errs) != 1 || errs[0][:len("broken.json")] != "broken.json" {
+		t.Errorf("LoadErrors = %q, want one entry for broken.json", errs)
+	}
+}
+
+func TestStoreRejectsPathsAndStatusesThatCannotMatchOrServe(t *testing.T) {
+	store := NewStore(t.TempDir())
+	for _, mock := range []Mock{
+		{Method: "GET", Path: "https://api.example.com/users"},
+		{Method: "GET", Path: "users"},
+		{Method: "GET", Path: "/search?q=x"},
+		{Method: "GET", Path: "/a", Status: 42},
+		{Method: "GET", Path: "/a", Status: 1000},
+		{Method: "GET", Path: "/a", ResponseMode: "sequence", Sequence: &Sequence{Steps: []Step{{Status: 7}}}},
+	} {
+		if _, err := store.Create(mock); err == nil {
+			t.Errorf("Create(%s %s status %d) succeeded", mock.Method, mock.Path, mock.Status)
+		}
 	}
 }

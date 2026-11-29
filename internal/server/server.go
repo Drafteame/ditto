@@ -103,9 +103,18 @@ func New(cfg Config) (*Server, error) {
 	bus := eventlog.NewBus(eventlog.NewPrinter(os.Stdout, cfg.JSONLogs))
 	proxyMgr, err := proxy.NewUpstream(cfg.Target)
 	if err != nil {
-		return nil, err
+		// A bad saved target must not stop the app from opening; the
+		// dashboard shows no target and the user can set it again.
+		slog.Warn("ignoring the target URL", "target", cfg.Target, "err", err)
+		proxyMgr, _ = proxy.NewUpstream("")
 	}
-	modeRegistry, err := channelmode.NewRegistry(cfg.Layout.ChannelModesDir, bus)
+	var persistLiveTarget func(string) error
+	if cfg.ConfigStore != nil {
+		persistLiveTarget = cfg.ConfigStore.SetLiveTarget
+	}
+	liveTargets := socket.NewLiveTargets(cfg.LiveTarget, persistLiveTarget)
+	modeRegistry, err := channelmode.NewRegistry(cfg.Layout.ChannelModesDir, bus,
+		func() bool { return liveTargets.Target() != "" })
 	if err != nil {
 		return nil, fmt.Errorf("failed to load channel mode registry: %w", err)
 	}
@@ -132,11 +141,6 @@ func New(cfg Config) (*Server, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to load recorder: %w", err)
 	}
-	var persistLiveTarget func(string) error
-	if cfg.ConfigStore != nil {
-		persistLiveTarget = cfg.ConfigStore.SetLiveTarget
-	}
-	liveTargets := socket.NewLiveTargets(cfg.LiveTarget, persistLiveTarget)
 	socketHub := socket.NewHub(socket.Config{Bus: bus, Modes: modeRegistry, Schemas: schemaRegistry,
 		Adapters: adapters, Recorder: recorder, LiveTargets: liveTargets})
 	// Registered after the hub's own listener to keep the original call order.
@@ -161,7 +165,7 @@ func New(cfg Config) (*Server, error) {
 	}
 	info := api.Info{
 		Port:       cfg.Port,
-		Target:     cfg.Target,
+		Target:     proxyMgr.Target(),
 		LiveTarget: cfg.LiveTarget,
 		HTTPS:      cfg.HTTPS,
 		MocksDir:   cfg.MocksDir,
@@ -218,8 +222,29 @@ func (s *Server) Start() error {
 		return err
 	}
 	s.listener = ln
+	// Port 0 asks the OS for a free port; record the one it chose.
+	s.Config.Port = ln.Addr().(*net.TCPAddr).Port
+	s.Info.Port = s.Config.Port
 	go s.serve(s.http, ln)
 	return nil
+}
+
+// StartWithFallback is Start, but when the configured port can't be bound
+// it tries each fallback port in turn; 0 lets the OS pick a free one. The
+// port in use is then Port(). Saved settings are not changed.
+func (s *Server) StartWithFallback(fallbacks ...int) error {
+	err := s.Start()
+	for _, port := range fallbacks {
+		if err == nil {
+			return nil
+		}
+		slog.Warn("port unavailable, trying another", "port", s.Port(), "next", port, "err", err)
+		s.mu.Lock()
+		s.Config.Port = port
+		s.mu.Unlock()
+		err = s.Start()
+	}
+	return err
 }
 
 func listen(port int) (net.Listener, error) {

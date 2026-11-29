@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -21,9 +22,10 @@ var ErrNotFound = errors.New("mock not found")
 // and keeps each sequence mock's position in memory. A mock's ID is its
 // file name (Source).
 type Store struct {
-	mu    sync.RWMutex
-	mocks []Mock
-	dir   string
+	mu         sync.RWMutex
+	mocks      []Mock
+	loadErrors []string
+	dir        string
 }
 
 // NewStore returns an empty store for dir; call Load to read it.
@@ -31,18 +33,34 @@ func NewStore(dir string) *Store {
 	return &Store{dir: dir}
 }
 
-// Load replaces the store's mocks with the files in dir. Every loaded mock
-// starts enabled.
+// Load replaces the store's mocks with the files in dir. A file that can't
+// be read or parsed is skipped and reported by LoadErrors, so one bad file
+// doesn't hide the rest. When several enabled mocks share method, path and
+// conditions, the first in file order stays enabled.
 func (s *Store) Load() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	mocks, err := loadMocksFromDir(s.dir)
+	mocks, loadErrors, err := loadMocksFromDir(s.dir)
 	if err != nil {
 		return err
 	}
-	s.mocks = mocks
+	s.mocks, s.loadErrors = mocks, loadErrors
+	for i := range s.mocks {
+		for j := i + 1; j < len(s.mocks); j++ {
+			if s.mocks[i].Enabled && s.mocks[j].Enabled && sameRoute(s.mocks[i], s.mocks[j]) {
+				s.mocks[j].Enabled = false
+			}
+		}
+	}
 	return nil
+}
+
+// LoadErrors describes the files the last Load skipped, one per entry.
+func (s *Store) LoadErrors() []string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return slices.Clone(s.loadErrors)
 }
 
 // findBestLocked returns the index of the best matching enabled mock, or -1.
@@ -206,19 +224,24 @@ func (s *Store) All() []Mock {
 	return result
 }
 
-// Toggle flips mock id's enabled state. Enabling it disables any other
-// mock with the same method, path and match conditions; their IDs are
-// returned. It returns false when there is no such mock.
-func (s *Store) Toggle(id string) (bool, []string) {
+// Toggle flips mock id's enabled state and saves it. Enabling it disables
+// any other mock with the same method, path and match conditions; their IDs
+// are returned.
+func (s *Store) Toggle(id string) ([]string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	i := s.indexLocked(id)
 	if i < 0 {
-		return false, nil
+		return nil, ErrNotFound
 	}
-	s.mocks[i].Enabled = !s.mocks[i].Enabled
-	return true, s.disableDuplicatesLocked(i)
+	mock := s.mocks[i]
+	mock.Enabled = !mock.Enabled
+	if err := writeMockFile(s.dir, mock); err != nil {
+		return nil, err
+	}
+	s.mocks[i].Enabled = mock.Enabled
+	return s.disableDuplicatesLocked(i), nil
 }
 
 // Count returns the number of mocks.
@@ -329,6 +352,20 @@ func validateMock(mock *Mock) error {
 	if mock.Method == "" || mock.Path == "" {
 		return fmt.Errorf("method and path are required")
 	}
+	if !strings.HasPrefix(mock.Path, "/") {
+		return fmt.Errorf("path %q must start with / (no scheme or host)", mock.Path)
+	}
+	if strings.Contains(mock.Path, "?") {
+		return fmt.Errorf("path %q must not contain a query string; add query parameters as match conditions", mock.Path)
+	}
+	if mock.Status != 0 && (mock.Status < 100 || mock.Status > 599) {
+		return fmt.Errorf("status %d must be between 100 and 599", mock.Status)
+	}
+	for _, step := range sequenceSteps(mock) {
+		if step.Status != 0 && (step.Status < 100 || step.Status > 599) {
+			return fmt.Errorf("sequence step status %d must be between 100 and 599", step.Status)
+		}
+	}
 	if src := mock.Source; src != "" &&
 		(src != filepath.Base(src) || strings.ContainsAny(src, `/\`) || !strings.HasSuffix(src, ".json") || src == ".json") {
 		return fmt.Errorf("source %q must be a .json file name", src)
@@ -340,9 +377,9 @@ func validateMock(mock *Mock) error {
 	return nil
 }
 
-// disableDuplicatesLocked disables every other enabled mock with the same
-// method, path and match conditions as the enabled mock at i, returning
-// their IDs. The caller holds s.mu.
+// disableDuplicatesLocked disables and saves every other enabled mock with
+// the same method, path and match conditions as the enabled mock at i,
+// returning their IDs. The caller holds s.mu.
 func (s *Store) disableDuplicatesLocked(i int) []string {
 	active := s.mocks[i]
 	if !active.Enabled {
@@ -351,15 +388,29 @@ func (s *Store) disableDuplicatesLocked(i int) []string {
 
 	var disabled []string
 	for j := range s.mocks {
-		other := s.mocks[j]
-		if j == i || !other.Enabled || !strings.EqualFold(other.Method, active.Method) ||
-			other.Path != active.Path || !other.Match.Equals(active.Match) {
+		if j == i || !s.mocks[j].Enabled || !sameRoute(s.mocks[j], active) {
 			continue
 		}
 		s.mocks[j].Enabled = false
-		disabled = append(disabled, other.Source)
+		if err := writeMockFile(s.dir, s.mocks[j]); err != nil {
+			slog.Warn("saving a disabled duplicate mock failed", "mock", s.mocks[j].Source, "err", err)
+		}
+		disabled = append(disabled, s.mocks[j].Source)
 	}
 	return disabled
+}
+
+// sameRoute reports whether a and b answer the same requests: same method,
+// path and match conditions.
+func sameRoute(a, b Mock) bool {
+	return strings.EqualFold(a.Method, b.Method) && a.Path == b.Path && a.Match.Equals(b.Match)
+}
+
+func sequenceSteps(mock *Mock) []Step {
+	if mock.Sequence == nil {
+		return nil
+	}
+	return mock.Sequence.Steps
 }
 
 func generateFilename(method, path string, existing []Mock) string {
@@ -397,6 +448,7 @@ func writeMockFile(dir string, mock Mock) error {
 		Match        *Match            `json:"match,omitempty"`
 		ResponseMode string            `json:"response_mode,omitempty"`
 		Sequence     *Sequence         `json:"sequence,omitempty"`
+		Disabled     bool              `json:"disabled,omitempty"`
 	}{
 		Method:       mock.Method,
 		Path:         mock.Path,
@@ -405,6 +457,7 @@ func writeMockFile(dir string, mock Mock) error {
 		Body:         mock.Body,
 		DelayMs:      mock.DelayMs,
 		ResponseMode: mock.ResponseMode,
+		Disabled:     !mock.Enabled,
 	}
 	if mock.Sequence != nil {
 		seqCopy := *mock.Sequence
@@ -424,40 +477,54 @@ func writeMockFile(dir string, mock Mock) error {
 	return jsonfile.WriteAtomic(filePath, data, 0o644)
 }
 
-func loadMocksFromDir(dir string) ([]Mock, error) {
+// loadMocksFromDir reads every *.json mock in dir. Files that can't be read
+// or aren't valid mocks are skipped and described in the second result; the
+// error is only for a directory that can't be listed.
+func loadMocksFromDir(dir string) ([]Mock, []string, error) {
 	if _, err := os.Stat(dir); os.IsNotExist(err) {
-		return nil, nil
+		return nil, nil, nil
 	}
 
 	files, err := filepath.Glob(filepath.Join(dir, "*.json"))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	var mocks []Mock
+	var loadErrors []string
 	for _, file := range files {
-		data, err := os.ReadFile(file)
+		mock, err := loadMockFile(file)
 		if err != nil {
-			return nil, fmt.Errorf("reading %s: %w", file, err)
+			slog.Warn("skipping mock file", "file", file, "err", err)
+			loadErrors = append(loadErrors, fmt.Sprintf("%s: %v", filepath.Base(file), err))
+			continue
 		}
-
-		var mock Mock
-		if err := json.Unmarshal(data, &mock); err != nil {
-			return nil, fmt.Errorf("parsing %s: %w", file, err)
-		}
-
-		if mock.Method == "" || mock.Path == "" {
-			return nil, fmt.Errorf("%s: method and path are required", file)
-		}
-		if mock.Status == 0 {
-			mock.Status = 200
-		}
-
-		mock.RawBody = []byte(mock.Body)
-		mock.Enabled = true
-		mock.Source = filepath.Base(file)
 		mocks = append(mocks, mock)
 	}
+	return mocks, loadErrors, nil
+}
 
-	return mocks, nil
+func loadMockFile(file string) (Mock, error) {
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return Mock{}, err
+	}
+	var stored struct {
+		Mock
+		Disabled bool `json:"disabled"`
+	}
+	if err := json.Unmarshal(data, &stored); err != nil {
+		return Mock{}, fmt.Errorf("invalid JSON: %w", err)
+	}
+	mock := stored.Mock
+	if mock.Method == "" || mock.Path == "" {
+		return Mock{}, fmt.Errorf("method and path are required")
+	}
+	if mock.Status == 0 {
+		mock.Status = 200
+	}
+	mock.RawBody = []byte(mock.Body)
+	mock.Enabled = !stored.Disabled
+	mock.Source = filepath.Base(file)
+	return mock, nil
 }
