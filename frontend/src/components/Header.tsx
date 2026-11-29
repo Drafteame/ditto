@@ -24,7 +24,7 @@ export function Header({
   onToggleSidebar,
 }: HeaderProps) {
   const handleOpenBrowser = useCallback(() => {
-    api.openInBrowser()
+    void api.openInBrowser()
   }, [])
 
   const showBrowserBtn = isDesktop

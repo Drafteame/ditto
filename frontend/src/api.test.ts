@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, request } from './api'
+import { ApiError, changePort, openUrl, request } from './api'
 
 function respond(status: number, body: string) {
   const fetchMock = vi.fn().mockResolvedValue(new Response(body, { status }))
@@ -59,5 +59,27 @@ describe('request errors', () => {
 
   it('falls back to the status for an empty body', async () => {
     expect((await failure(500, '')).message).toBe('HTTP 500')
+  })
+})
+
+describe('changePort', () => {
+  it('returns the error and suggestions of a taken port instead of throwing', async () => {
+    respond(409, '{"error":"port 8889 is in use","suggestions":[8890,8891]}')
+    await expect(changePort(8889)).resolves.toEqual({ error: 'port 8889 is in use', suggestions: [8890, 8891] })
+  })
+
+  it('throws other failures with a readable message', async () => {
+    respond(405, 'Method Not Allowed\n')
+    await expect(changePort(8889)).rejects.toMatchObject({ status: 405, message: 'Method Not Allowed' })
+  })
+})
+
+describe('openUrl', () => {
+  it('opens a tab from the page when the server cannot open the browser', async () => {
+    respond(500, 'opening the browser failed')
+    const open = vi.fn()
+    vi.stubGlobal('window', { open })
+    await openUrl('https://example.com/release')
+    expect(open).toHaveBeenCalledWith('https://example.com/release', '_blank')
   })
 })

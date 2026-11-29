@@ -121,18 +121,16 @@ export function fetchLogHistory(params: {
 
 // Mocks
 
-export async function fetchMocks(): Promise<MocksResponse> {
-  const res = await fetch(`${API_BASE}/mocks`)
-  return res.json()
+export function fetchMocks(): Promise<MocksResponse> {
+  return request('/mocks')
 }
 
 export async function toggleMock(id: string): Promise<{ disabled_duplicates?: string[] }> {
-  const res = await fetch(`${API_BASE}/mocks/${encodeURIComponent(id)}/toggle`, { method: 'POST' })
-  return res.json().catch(() => ({}))
+  return (await request<{ disabled_duplicates?: string[] }>(`/mocks/${encodeURIComponent(id)}/toggle`, { method: 'POST' })) ?? {}
 }
 
-export async function reloadMocks(): Promise<void> {
-  await fetch(`${API_BASE}/mocks/reload`, { method: 'POST' })
+export function reloadMocks(): Promise<void> {
+  return request('/mocks/reload', { method: 'POST' })
 }
 
 export function deleteMock(id: string): Promise<void> {
@@ -164,34 +162,38 @@ export function updateLiveTarget(liveTarget: string): Promise<void> {
   return request('/socket/live-target', { method: 'PUT', json: { live_target: liveTarget } })
 }
 
-export async function changePort(port: number): Promise<{
+export interface PortChange {
   port?: number
   error?: string
   suggestions?: number[]
-}> {
-  const res = await fetch(`${API_BASE}/port`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ port }),
-  })
-  return res.json()
 }
 
-export async function fetchUpdateCheck(): Promise<UpdateInfo> {
-  const res = await fetch(`${API_BASE}/update-check`)
-  return res.json()
+// A port that is taken comes back as a 409 with an error and suggestions,
+// which the caller shows rather than treating as a failure.
+export async function changePort(port: number): Promise<PortChange> {
+  try {
+    return await request<PortChange>('/port', { method: 'PUT', json: { port } })
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 409 && err.body) return err.body as PortChange
+    throw err
+  }
+}
+
+export function fetchUpdateCheck(): Promise<UpdateInfo> {
+  return request('/update-check')
 }
 
 export async function fetchQR(): Promise<{ blob: Blob; url: string }> {
   const res = await fetch(`${API_BASE}/qr`)
-  const url = res.headers.get('X-Ditto-QR-URL') || ''
-  const blob = await res.blob()
-  return { blob, url }
+  if (!res.ok) throw await apiError(res)
+  return { blob: await res.blob(), url: res.headers.get('X-Ditto-QR-URL') || '' }
 }
 
+// Asks the server to open the system browser; if that fails (an error, or
+// no server to reach), opens a tab from the page instead.
 export async function openInBrowser(): Promise<void> {
   try {
-    await fetch(`${API_BASE}/open-browser`, { method: 'POST' })
+    await request('/open-browser', { method: 'POST' })
   } catch {
     window.open(window.location.href, '_blank')
   }
@@ -199,11 +201,7 @@ export async function openInBrowser(): Promise<void> {
 
 export async function openUrl(url: string): Promise<void> {
   try {
-    await fetch(`${API_BASE}/open-url`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url }),
-    })
+    await request('/open-url', { method: 'POST', json: { url } })
   } catch {
     window.open(url, '_blank')
   }

@@ -10,7 +10,7 @@ interface UpdateBannerProps {
 export function UpdateBanner({ info, onDismiss }: UpdateBannerProps) {
   const handleDownload = (e: React.MouseEvent) => {
     e.preventDefault()
-    api.openUrl(info.download_url)
+    void api.openUrl(info.download_url)
   }
 
   return (
