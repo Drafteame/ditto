@@ -20,3 +20,8 @@ export const useToastStore = create<ToastStore>((set) => ({
     }, 3000)
   },
 }))
+
+/** Shows a toast for three seconds. Callable from anywhere, not just components. */
+export function showToast(message: string, kind?: 'warn') {
+  useToastStore.getState().showToast(message, kind)
+}

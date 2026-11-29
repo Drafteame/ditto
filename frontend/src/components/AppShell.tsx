@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { LogEntry, Mock, ServerInfo, Toast, UpdateInfo } from '../types'
+import type { LogEntry, Mock, ServerInfo, UpdateInfo } from '../types'
 import type { MockEditorState } from '../mockDraft'
 import { Header } from './Header'
 import { UpdateBanner } from './UpdateBanner'
@@ -32,7 +32,6 @@ interface AppShellProps {
   serverInfo: ServerInfo | null
   sidebarCollapsed: boolean
   sidebarOpen: boolean
-  toasts: Toast[]
   updateInfo: UpdateInfo | null
   onChangeView: (view: MainView) => void
   onClearLog: () => void
@@ -50,7 +49,6 @@ interface AppShellProps {
   onSetSidebarOpen: (open: boolean) => void
   onSetUpdateInfo: (info: UpdateInfo | null) => void
   onToggleSidebar: () => void
-  showToast: (message: string, kind?: 'warn') => void
 }
 
 export function AppShell({
@@ -73,7 +71,6 @@ export function AppShell({
   serverInfo,
   sidebarCollapsed,
   sidebarOpen,
-  toasts,
   updateInfo,
   onChangeView,
   onClearLog,
@@ -91,7 +88,6 @@ export function AppShell({
   onSetSidebarOpen,
   onSetUpdateInfo,
   onToggleSidebar,
-  showToast,
 }: AppShellProps) {
   return (
     <>
@@ -124,7 +120,6 @@ export function AppShell({
           onMocksChanged={onMocksChanged}
           onEditMock={onEditMock}
           onCreateMock={onCreateMock}
-          showToast={showToast}
         />
         <section className="flex-1 flex flex-col min-w-0 min-h-0">
           <MainTabs
@@ -155,12 +150,11 @@ export function AppShell({
           state={modalState}
           onClose={() => onSetModalState(null)}
           onSaved={onMocksChanged}
-          showToast={showToast}
         />
       )}
       {qrOpen && <QRModal onClose={() => onSetQrOpen(false)} />}
 
-      <ToastContainer toasts={toasts} />
+      <ToastContainer />
     </>
   )
 }

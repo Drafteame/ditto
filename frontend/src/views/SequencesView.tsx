@@ -1,22 +1,12 @@
 import { memo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import type { LogEntry, ServerInfo } from '../types'
 import { useEventTemplateStore } from '../stores/useEventTemplateStore'
 import { useSchemaStore } from '../stores/useSchemaStore'
 import { useSequenceStore } from '../stores/useSequenceStore'
 import { SequencesPanel } from '../components/SequencesPanel'
+import { showToast } from '../stores/useToastStore'
 
-interface SequencesViewProps {
-  serverInfo: ServerInfo | null
-  selectedLogId: string | null
-  onSelectLog: (id: string | null) => void
-  onSaveAsMock: (entry: LogEntry) => void
-  showToast: (message: string, kind?: 'warn') => void
-}
-
-export const SequencesView = memo(function SequencesView({
-  showToast,
-}: SequencesViewProps) {
+export const SequencesView = memo(function SequencesView() {
   const eventTemplates = useEventTemplateStore(state => state.templates)
   const schemaTypes = useSchemaStore(state => state.types)
   const {
@@ -74,7 +64,6 @@ export const SequencesView = memo(function SequencesView({
       onStop={id => report('Stop', stopSequence(id))}
       onSeek={(id, step) => report('Seek', seekSequence(id, step))}
       onSpeed={(id, speed) => report('Speed change', setSequenceSpeed(id, speed))}
-      showToast={showToast}
     />
   )
 })

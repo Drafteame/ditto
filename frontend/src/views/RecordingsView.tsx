@@ -1,21 +1,14 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import type { LogEntry, RecordedFrame, RecordingManifest, ServerInfo } from '../types'
+import type { RecordedFrame, RecordingManifest } from '../types'
 import { useRecordingStore } from '../stores/useRecordingStore'
 import { Braces, Refresh, Send } from '../components/icons'
 import { SocketEventInspector } from '../components/SocketEventInspector'
 import * as api from '../api'
 import { formatLocalTimestamp } from '../time'
+import { showToast } from '../stores/useToastStore'
 
-interface RecordingsViewProps {
-  serverInfo: ServerInfo | null
-  selectedLogId: string | null
-  onSelectLog: (id: string | null) => void
-  onSaveAsMock: (entry: LogEntry) => void
-  showToast: (message: string, kind?: 'warn') => void
-}
-
-export const RecordingsView = memo(function RecordingsView({ showToast }: RecordingsViewProps) {
+export const RecordingsView = memo(function RecordingsView() {
   const [name, setName] = useState('QA Recording')
   const [description, setDescription] = useState('')
   const [selectedId, setSelectedId] = useState('')

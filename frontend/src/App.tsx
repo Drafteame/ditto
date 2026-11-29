@@ -3,7 +3,7 @@ import type { LogEntry } from './types'
 import { useAppShellState } from './hooks/useAppShellState'
 import { useSSE } from './hooks/useSSE'
 import { useSequenceEvents } from './hooks/useSequenceEvents'
-import { useToast } from './hooks/useToast'
+import { showToast } from './stores/useToastStore'
 import { useAppShortcuts } from './hooks/useAppShortcuts'
 import * as api from './api'
 import { useEventTemplateStore } from './stores/useEventTemplateStore'
@@ -34,7 +34,6 @@ export default function App() {
   const { connected, selectedLogId, selectedEntry, gapNotice, setConnected, appendLogEvents, clearLog, selectLog, setGapNotice, setSelectedEntry } = log
   const { sidebarOpen, sidebarCollapsed, activeView, drawerWidth, updateInfo, modalState, qrOpen, setSidebarOpen, toggleSidebarOpen, setSidebarCollapsed, toggleSidebarCollapsed, setDrawerWidth, setUpdateInfo, setModalState, setQrOpen, setActiveView } = ui
   const { connectedClientCount, channelCount, eventTemplateCount, sequenceCount, recordingCount } = counts
-  const { toasts, showToast } = useToast()
 
   const isDesktop = useRef(isInsideWails()).current
   const isMobile = useRef(isMobileDevice()).current
@@ -154,7 +153,7 @@ export default function App() {
     } catch (err) {
       showToast(`Failed to reload mocks: ${(err as Error).message}`, 'warn')
     }
-  }, [reloadMocks, showToast])
+  }, [reloadMocks])
 
   const handleClearLog = useCallback(() => {
     clearLog()
@@ -174,7 +173,7 @@ export default function App() {
       return
     }
     setModalState(result.state)
-  }, [setModalState, showToast])
+  }, [setModalState])
 
   const handleSelectLog = useCallback((id: string | null) => {
     selectLog(id)
@@ -221,7 +220,6 @@ export default function App() {
       serverInfo={serverInfo}
       sidebarCollapsed={sidebarCollapsed}
       sidebarOpen={sidebarOpen}
-      toasts={toasts}
       updateInfo={updateInfo}
       onChangeView={setActiveView}
       onClearLog={handleClearLog}
@@ -239,7 +237,6 @@ export default function App() {
       onSetSidebarOpen={setSidebarOpen}
       onSetUpdateInfo={setUpdateInfo}
       onToggleSidebar={toggleSidebarOpen}
-      showToast={showToast}
     >
       {/* Every view stays mounted and only the active one is shown, so
           switching tabs keeps drafts, filters and selections. */}
@@ -252,7 +249,6 @@ export default function App() {
               selectedLogId={selectedLogId}
               onSelectLog={handleSelectLog}
               onSaveAsMock={handleSaveAsMock}
-              showToast={showToast}
             />
           </div>
         )

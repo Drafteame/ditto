@@ -8,7 +8,6 @@ interface RequestsViewProps {
   selectedLogId: string | null
   onSelectLog: (id: string | null) => void
   onSaveAsMock: (entry: LogEntry) => void
-  showToast: (message: string, kind?: 'warn') => void
 }
 
 export const RequestsView = memo(function RequestsView({

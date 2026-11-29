@@ -12,14 +12,12 @@ interface SocketsViewProps {
   selectedLogId: string | null
   onSelectLog: (id: string | null) => void
   onSaveAsMock: (entry: LogEntry) => void
-  showToast: (message: string, kind?: 'warn') => void
 }
 
 export const SocketsView = memo(function SocketsView({
   serverInfo,
   selectedLogId,
   onSelectLog,
-  showToast,
 }: SocketsViewProps) {
   const logEntries = useLogStore(state => state.logEntries)
   const {
@@ -86,7 +84,6 @@ export const SocketsView = memo(function SocketsView({
       onUploadSchemaPack={uploadSchemaPack}
       onDeleteSchemaPack={deleteSchemaPack}
       onDispatchTemplate={(id, variables) => dispatchEventTemplate(id, variables)}
-      showToast={showToast}
     />
   )
 })

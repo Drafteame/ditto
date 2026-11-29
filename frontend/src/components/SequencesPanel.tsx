@@ -5,6 +5,7 @@ import { useConfirm } from './ConfirmDialog'
 import { SequencePlayerView } from './SequencePlayerView'
 import { useSocketStore, buildAdapterOptions } from '../stores/useSocketStore'
 import { sequenceErrorMessage } from '../stores/useSequenceStore'
+import { showToast } from '../stores/useToastStore'
 
 interface StepDraft {
   id?: string
@@ -43,7 +44,6 @@ interface SequencesPanelProps {
   onStop: (id: string) => Promise<void>
   onSeek: (id: string, step: number) => Promise<void>
   onSpeed: (id: string, speed: number) => Promise<void>
-  showToast: (message: string, kind?: 'warn') => void
 }
 
 const DEFAULT_PAYLOAD = `{
@@ -99,7 +99,6 @@ export function SequencesPanel({
   onStop,
   onSeek,
   onSpeed,
-  showToast,
 }: SequencesPanelProps) {
   const [draft, setDraft] = useState<SequenceDraft | null>(null)
   const [openPlayerId, setOpenPlayerId] = useState<string | null>(sequences[0]?.id ?? null)
@@ -200,7 +199,6 @@ export function SequencesPanel({
             setOpenPlayerId(saved.id)
             showToast(draft.id ? 'Sequence updated' : 'Sequence created')
           }}
-          showToast={showToast}
         />
       )}
     </section>
@@ -213,14 +211,12 @@ function SequenceEditorModal({
   schemaTypes,
   onClose,
   onSave,
-  showToast,
 }: {
   draft: SequenceDraft
   templates: EventTemplate[]
   schemaTypes: SchemaTypeDescriptor[]
   onClose: () => void
   onSave: (sequence: Partial<EventSequence>) => Promise<void>
-  showToast: (message: string, kind?: 'warn') => void
 }) {
   const [state, setState] = useState(draft)
   const [saving, setSaving] = useState(false)

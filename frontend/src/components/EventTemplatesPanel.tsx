@@ -4,6 +4,7 @@ import { Braces, Edit, Plus, Refresh, Send, Trash, X } from './icons'
 import { useConfirm } from './ConfirmDialog'
 import { useSocketStore, buildAdapterOptions } from '../stores/useSocketStore'
 import { detectTemplateVariables, isBuiltinVariable } from '../templateVars'
+import { showToast } from '../stores/useToastStore'
 
 const DEFAULT_TEMPLATE_PAYLOAD = `{
   "ticketId": "{{ticketId}}",
@@ -18,7 +19,6 @@ interface EventTemplatesPanelProps {
   onRefresh: () => void
   onSave: (template: Partial<EventTemplate>, id?: string) => Promise<EventTemplate>
   onDelete: (id: string) => Promise<void>
-  showToast: (message: string, kind?: 'warn') => void
 }
 
 interface TemplateDraft {
@@ -55,7 +55,6 @@ export function EventTemplatesPanel({
   onRefresh,
   onSave,
   onDelete,
-  showToast,
 }: EventTemplatesPanelProps) {
   const [draft, setDraft] = useState<TemplateDraft | null>(null)
   const confirm = useConfirm()
@@ -137,7 +136,6 @@ export function EventTemplatesPanel({
             setDraft(null)
             showToast(draft.id ? 'Template updated' : 'Template created')
           }}
-          showToast={showToast}
         />
       )}
     </section>
@@ -149,13 +147,11 @@ function TemplateEditorModal({
   schemaTypes,
   onClose,
   onSave,
-  showToast,
 }: {
   draft: TemplateDraft
   schemaTypes: SchemaTypeDescriptor[]
   onClose: () => void
   onSave: (template: Partial<EventTemplate>) => Promise<void>
-  showToast: (message: string, kind?: 'warn') => void
 }) {
   const [state, setState] = useState(draft)
   const [saving, setSaving] = useState(false)

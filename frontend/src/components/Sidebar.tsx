@@ -2,13 +2,13 @@ import { useState, useCallback, useMemo } from 'react'
 import type { ChannelMode, Mock, ServerInfo } from '../types'
 import * as api from '../api'
 import { copyText } from '../clipboard'
-import { useToastStore } from '../stores/useToastStore'
 import { useChannelModeStore } from '../stores/useChannelModeStore'
 import { describeSequence, worstSequenceStatus } from '../sequence'
 import { getMatchPills } from '../mockDraft'
 import { statusClass } from '../status'
 import { Check, ChevronLeft, ChevronRight, Copy, Edit, Plus, Sequence, Trash, X } from './icons'
 import { useConfirm } from './ConfirmDialog'
+import { showToast } from '../stores/useToastStore'
 
 interface SidebarProps {
   open: boolean
@@ -20,7 +20,6 @@ interface SidebarProps {
   onMocksChanged: () => void
   onEditMock: (id: string) => void
   onCreateMock: () => void
-  showToast: (message: string, kind?: 'warn') => void
 }
 
 export function Sidebar({
@@ -33,7 +32,6 @@ export function Sidebar({
   onMocksChanged,
   onEditMock,
   onCreateMock,
-  showToast,
 }: SidebarProps) {
   return (
     <>
@@ -57,17 +55,16 @@ export function Sidebar({
           </button>
         </div>
 
-        <PortPanel serverInfo={serverInfo} showToast={showToast} onCollapse={onCollapse} />
-        <TargetPanel serverInfo={serverInfo} onChanged={onMocksChanged} showToast={showToast} />
+        <PortPanel serverInfo={serverInfo} onCollapse={onCollapse} />
+        <TargetPanel serverInfo={serverInfo} onChanged={onMocksChanged} />
         <ConnectPanel serverInfo={serverInfo} />
         <MocksPanel
           mocks={mocks}
           onMocksChanged={onMocksChanged}
           onEditMock={onEditMock}
           onCreateMock={onCreateMock}
-          showToast={showToast}
         />
-        <SavedChannelsPanel showToast={showToast} />
+        <SavedChannelsPanel />
       </aside>
     </>
   )
@@ -93,11 +90,9 @@ export function CollapsedSidebarRail({ onExpand }: { onExpand: () => void }) {
 
 function PortPanel({
   serverInfo,
-  showToast,
   onCollapse,
 }: {
   serverInfo: ServerInfo | null
-  showToast: (message: string, kind?: 'warn') => void
   onCollapse: () => void
 }) {
   const [portValue, setPortValue] = useState<string | null>(null)
@@ -128,7 +123,7 @@ function PortPanel({
     } catch (err) {
       setPortError(`Failed to change port: ${(err as Error).message}`)
     }
-  }, [showToast])
+  }, [])
 
   const handleChangePort = useCallback(async () => {
     const port = parseInt(displayPort)
@@ -200,11 +195,9 @@ function PortPanel({
 function TargetPanel({
   serverInfo,
   onChanged,
-  showToast,
 }: {
   serverInfo: ServerInfo | null
   onChanged: () => void
-  showToast: (message: string, kind?: 'warn') => void
 }) {
   const [targetValue, setTargetValue] = useState<string | null>(null)
   const [liveTargetValue, setLiveTargetValue] = useState<string | null>(null)
@@ -224,7 +217,7 @@ function TargetPanel({
     } catch (err) {
       showToast(`Failed to set target: ${(err as Error).message}`, 'warn')
     }
-  }, [displayTarget, onChanged, showToast])
+  }, [displayTarget, onChanged])
 
   const handleLiveUpdate = useCallback(async () => {
     const url = displayLiveTarget.trim()
@@ -239,7 +232,7 @@ function TargetPanel({
     } catch (err) {
       showToast(`Failed to set Live Target: ${(err as Error).message}`, 'warn')
     }
-  }, [displayLiveTarget, setLiveTarget, showToast])
+  }, [displayLiveTarget, setLiveTarget])
 
   return (
     <div className="sb-section">
@@ -295,7 +288,7 @@ function ConnectPanel({ serverInfo }: { serverInfo: ServerInfo | null }) {
     copyText(url).then(() => {
       setCopiedUrl(url)
       setTimeout(() => setCopiedUrl(null), 1200)
-    }, () => useToastStore.getState().showToast('Could not copy to the clipboard', 'warn'))
+    }, () => showToast('Could not copy to the clipboard', 'warn'))
   }
 
   return (
@@ -327,7 +320,7 @@ function ConnectPanel({ serverInfo }: { serverInfo: ServerInfo | null }) {
 
 // --- Saved Channels Panel ---
 
-function SavedChannelsPanel({ showToast }: { showToast: (message: string, kind?: 'warn') => void }) {
+function SavedChannelsPanel() {
   const modes = useChannelModeStore(state => state.modes)
   const liveTarget = useChannelModeStore(state => state.liveTarget)
   const addChannel = useChannelModeStore(state => state.addChannel)
@@ -377,7 +370,7 @@ function SavedChannelsPanel({ showToast }: { showToast: (message: string, kind?:
     } finally {
       setSaving(false)
     }
-  }, [addChannel, channel, liveTarget, mode, modes, resetForm, showToast])
+  }, [addChannel, channel, liveTarget, mode, modes, resetForm])
 
   const handleDelete = useCallback(
     async (name: string) => {
@@ -399,7 +392,7 @@ function SavedChannelsPanel({ showToast }: { showToast: (message: string, kind?:
         showToast(`Failed to delete channel: ${(err as Error).message}`, 'warn')
       }
     },
-    [confirm, deleteChannel, showToast],
+    [confirm, deleteChannel],
   )
 
   return (
@@ -484,13 +477,11 @@ function MocksPanel({
   onMocksChanged,
   onEditMock,
   onCreateMock,
-  showToast,
 }: {
   mocks: Mock[]
   onMocksChanged: () => void
   onEditMock: (id: string) => void
   onCreateMock: () => void
-  showToast: (message: string, kind?: 'warn') => void
 }) {
   const handleToggle = useCallback(
     async (id: string) => {
@@ -504,7 +495,7 @@ function MocksPanel({
         showToast(`Failed to toggle mock: ${(err as Error).message}`, 'warn')
       }
     },
-    [onMocksChanged, showToast],
+    [onMocksChanged],
   )
 
   const confirm = useConfirm()
@@ -534,7 +525,7 @@ function MocksPanel({
         showToast(`Failed to delete mock: ${(err as Error).message}`, 'warn')
       }
     },
-    [confirm, onMocksChanged, showToast],
+    [confirm, onMocksChanged],
   )
 
   return (
