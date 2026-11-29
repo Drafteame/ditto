@@ -11,7 +11,7 @@
   "info": {
     "companyName": "Draftea",
     "productName": "Ditto",
-    "productVersion": "1.1.0",
+    "productVersion": "2.0.0",
     "copyright": "MIT License",
     "comments": "A lightweight local API mock proxy"
   }
