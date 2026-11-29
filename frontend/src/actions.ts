@@ -40,13 +40,22 @@ export async function saveLogEntryAsMock(summary: LogEvent) {
   useAppUiStore.getState().setModalState(result.state)
 }
 
+/** Opens the mock editor for a request no mock answered, with its method, path and query. */
+export function createMockForRequest(entry: LogEvent) {
+  useAppUiStore.getState().setModalState(createNewMockState(entry.method, entry.path, 200))
+}
+
 export function createMock() {
   useAppUiStore.getState().setModalState(createNewMockState('GET', '', 200))
 }
 
 export function editMock(id: string) {
   const mock = useMockStore.getState().mocks.find(m => m.source === id)
-  if (mock) useAppUiStore.getState().setModalState(createEditMockState(mock))
+  if (!mock) {
+    showToast(`Mock ${id} no longer exists`, 'warn')
+    return
+  }
+  useAppUiStore.getState().setModalState(createEditMockState(mock))
 }
 
 /** Re-reads the mock files from disk. */

@@ -24,6 +24,8 @@ URL-encoded and multipart form fields are summarized with limits of 1 MiB of fie
 
 The UI loads the retained detail by event ID when opening the inspector. If retention has evicted it, the event summary remains visible and the drawer reports that detail has expired. `Save as mock` is limited to complete JSON responses supported by the current mock editor. It carries response headers that are useful for a mock and omits transport, content-encoding/length, and `Set-Cookie` headers; the request body is not added as a match condition automatically.
 
+`PROXY` and `MISS` events carry `near_misses`: up to five mocks whose path matches the request but that did not answer it, each with the reason (another method, disabled, the first match condition that failed, or a finished sequence that passes requests through). It is computed when the request arrives, so it reflects the mocks at that moment. The inspector lists them in the match banner with a link to each mock.
+
 ## Socket capture
 
 Socket events record handshakes, connection lifecycle, application frames, subscriptions, dispatches, and delivery outcomes. `dispatch_id` joins a logical dispatch or client frame to queued and written per-client frames. `delivered` in the legacy dispatch body continues to mean accepted into the client queue; `queued` and frame `delivery_state` make queueing, completed writes, drops, and write errors explicit. Frame raw bytes are capped at 1 MiB per direction and include capture metadata; text frames keep a short legacy preview, while binary frames remain available as base64 in detail. Decoded payloads are bounded to 1 MiB.

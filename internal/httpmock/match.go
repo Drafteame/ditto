@@ -1,11 +1,14 @@
 package httpmock
 
 import (
+	"bytes"
 	"encoding/json"
+	"fmt"
+	"maps"
 	"net/http"
-	"net/url"
 	pathpkg "path"
 	"reflect"
+	"slices"
 	"strings"
 )
 
@@ -44,38 +47,42 @@ func pathSpecificity(pattern string) int {
 // matchConditions checks whether the request satisfies the given Match block.
 // An empty Match always matches.
 func matchConditions(m Match, r *http.Request, reqBody []byte) bool {
-	if m.IsEmpty() {
-		return true
-	}
+	return conditionMismatch(m, r, reqBody) == ""
+}
 
-	if !matchQuery(m.Query, r.URL.Query()) {
-		return false
+// conditionMismatch describes the first condition in m the request fails,
+// or returns "" when it meets them all.
+func conditionMismatch(m Match, r *http.Request, reqBody []byte) string {
+	query := r.URL.Query()
+	for _, k := range slices.Sorted(maps.Keys(m.Query)) {
+		if got := query.Get(k); got != m.Query[k] {
+			return fmt.Sprintf("needs query %s=%s, got %s", k, m.Query[k], describeValue(k+"=", got, query.Has(k)))
+		}
 	}
-	if !matchHeaders(m.Headers, r.Header) {
-		return false
+	for _, k := range slices.Sorted(maps.Keys(m.Headers)) {
+		if got := r.Header.Get(k); got != m.Headers[k] {
+			return fmt.Sprintf("needs header %s: %s, got %s", k, m.Headers[k], describeValue(k+": ", got, len(r.Header.Values(k)) > 0))
+		}
 	}
 	if len(m.Body) > 0 && !matchBody(m.Body, reqBody) {
-		return false
+		return "needs the JSON body to contain " + compactJSON(m.Body)
 	}
-	return true
+	return ""
 }
 
-func matchQuery(expected map[string]string, actual url.Values) bool {
-	for k, v := range expected {
-		if actual.Get(k) != v {
-			return false
-		}
+func describeValue(prefix, value string, present bool) string {
+	if !present {
+		return "none"
 	}
-	return true
+	return prefix + value
 }
 
-func matchHeaders(expected map[string]string, actual http.Header) bool {
-	for k, v := range expected {
-		if actual.Get(k) != v {
-			return false
-		}
+func compactJSON(raw json.RawMessage) string {
+	var buf bytes.Buffer
+	if err := json.Compact(&buf, raw); err != nil {
+		return string(raw)
 	}
-	return true
+	return buf.String()
 }
 
 // matchBody returns true when every field in expected is present in actual

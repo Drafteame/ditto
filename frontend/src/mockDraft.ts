@@ -170,6 +170,28 @@ export function mockStateFromLogEntry(entry: LogEvent): { state: MockEditorState
   return { state: createNewMockState(entry.method, entry.path, entry.status, entry.response_body, headers) }
 }
 
+/**
+ * Returns the mock that "Save as mock" would duplicate for this request:
+ * same method, the same decoded path and exactly the query conditions Save
+ * would add, with no header or body conditions. Null when there is none.
+ */
+export function findMockSavedFrom(mocks: Mock[], method: string, path: string): Mock | null {
+  const draft = createNewMockState(method, path, 200)
+  const query = linesToMap(draft.matchQuery, '=') ?? {}
+  return mocks.find(mock =>
+    mock.method.toUpperCase() === draft.method.toUpperCase() &&
+    mock.path === draft.path &&
+    !Object.keys(mock.match?.headers ?? {}).length &&
+    mock.match?.body === undefined &&
+    sameEntries(mock.match?.query ?? {}, query),
+  ) ?? null
+}
+
+function sameEntries(a: Record<string, string>, b: Record<string, string>): boolean {
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length && keys.every(key => b[key] === a[key])
+}
+
 /** Parses the draft into the mock to save, or returns the first invalid field. */
 export function draftToMock(draft: MockDraft): { mock: MockPayload } | { error: string } {
   let parsedBody: unknown

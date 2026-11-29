@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { LogEvent } from '../types'
 import * as api from '../api'
+import { createMockForRequest, editMock } from '../actions'
 import { statusClass } from '../status'
+import { findMockSavedFrom } from '../mockDraft'
+import { useMockStore } from '../stores/useMockStore'
 import { CodeBlock } from './CodeBlock'
-import { Alert, Bookmark, Check, Globe, X } from './icons'
+import { Alert, Bookmark, Check, Edit, Globe, Plus, X } from './icons'
 import { SocketEventInspector } from './SocketEventInspector'
 import { DownloadCapture } from './PayloadTools'
 import { captureMessage, formatBytes, formatHeaders, prettyJson } from '../payload'
@@ -25,15 +28,29 @@ function StatusCell({ status }: { status: number }) {
   return <span className={`st ${statusClass(status)} font-mono text-[12px]`}>{status || '-'}</span>
 }
 
+/** Why the mocks for this path did not answer, each linking to its mock. */
+function NearMisses({ entry }: { entry: LogEvent }) {
+  if (!entry.near_misses?.length) return null
+  return (
+    <ul className="near-misses">
+      {entry.near_misses.map(miss => (
+        <li key={miss.mock_id}>
+          <button type="button" className="link" onClick={() => editMock(miss.mock_id)} title="Open this mock in the editor">{miss.mock_id}</button> {miss.reason}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function MatchBanner({ entry, target }: { entry: LogEvent; target: string }) {
   if (entry.error) {
     return <div className="match-banner miss"><Alert /><div className="flex-1 min-w-0"><div className="title">Request or response error</div><div className="detail">{entry.error}</div></div></div>
   }
   if (entry.type === 'MOCK') {
-    return <div className="match-banner"><Check /><div className="flex-1 min-w-0"><div className="title">Served from a mock</div><div className="detail"><code>{entry.method.toUpperCase()} {entry.path}</code> matched mock {entry.mock_id ?? ''}{entry.sequence_len ? ` · sequence step ${entry.sequence_step}/${entry.sequence_len}` : ''}.</div></div></div>
+    return <div className="match-banner"><Check /><div className="flex-1 min-w-0"><div className="title">Served from a mock</div><div className="detail"><code>{entry.method.toUpperCase()} {entry.path}</code> matched mock {entry.mock_id ? <button type="button" className="link" onClick={() => editMock(entry.mock_id!)} title="Open this mock in the editor">{entry.mock_id}</button> : ''}{entry.sequence_len ? ` · sequence step ${entry.sequence_step}/${entry.sequence_len}` : ''}.</div></div></div>
   }
   if (entry.type === 'PROXY') {
-    return <div className="match-banner proxy"><Globe /><div className="flex-1 min-w-0"><div className="title">Forwarded to target</div><div className="detail">No mock matched — response came from <code>{target || 'target unavailable for this event'}</code></div></div></div>
+    return <div className="match-banner proxy"><Globe /><div className="flex-1 min-w-0"><div className="title">Forwarded to target</div><div className="detail">No mock matched — response came from <code>{target || 'target unavailable for this event'}</code><NearMisses entry={entry} /></div></div></div>
   }
   if (entry.type === 'SOCKET') {
     return <div className="match-banner proxy"><Globe /><div className="flex-1 min-w-0"><div className="title">Socket event</div><div className="detail">Ditto handled <code>{entry.method}</code> for <code>{entry.path}</code>.</div></div></div>
@@ -44,7 +61,7 @@ function MatchBanner({ entry, target }: { entry: LogEvent; target: string }) {
   if (entry.type === 'RECORD') {
     return <div className="match-banner proxy"><Globe /><div className="flex-1 min-w-0"><div className="title">Recording event</div><div className="detail">Ditto logged <code>{entry.method}</code> for recording <code>{entry.path}</code>.</div></div></div>
   }
-  return <div className="match-banner miss"><Alert /><div className="flex-1 min-w-0"><div className="title">No mock, no target</div><div className="detail">Add a mock or configure a target URL to handle <code>{entry.path}</code></div></div></div>
+  return <div className="match-banner miss"><Alert /><div className="flex-1 min-w-0"><div className="title">No mock, no target</div><div className="detail"><button type="button" className="link" onClick={() => createMockForRequest(entry)}>Create a mock</button> or configure a target URL to handle <code>{entry.path}</code><NearMisses entry={entry} /></div></div></div>
 }
 
 function QueryRows({ entry }: { entry: LogEvent }) {
@@ -105,6 +122,8 @@ export function Drawer({ entry, width, onResize, onClose, onSaveAsMock }: Drawer
   }, [width, onResize])
 
   const shown = detail ?? entry
+  const mocks = useMockStore(state => state.mocks)
+  const savedMock = shown.type === 'PROXY' || shown.type === 'MISS' ? findMockSavedFrom(mocks, shown.method, shown.path) : null
   const method = shown.method.toUpperCase()
   const target = shown.target || ''
   const requestHeaders = formatHeaders(shown.request_headers)
@@ -121,7 +140,10 @@ export function Drawer({ entry, width, onResize, onClose, onSaveAsMock }: Drawer
           <span className={`method ${method}`}>{method}</span>
           <StatusCell status={shown.status} />
           <div className="flex-1" />
-          {shown.type === 'PROXY' && detailState === 'ready' && detail && <button type="button" className="btn ghost" style={{ height: 24, padding: '0 8px', fontSize: 11 }} onClick={() => onSaveAsMock(detail)} title="Save as mock"><Bookmark /> Save</button>}
+          {shown.type === 'MOCK' && shown.mock_id && <button type="button" className="btn ghost" style={{ height: 24, padding: '0 8px', fontSize: 11 }} onClick={() => editMock(shown.mock_id!)} title="Open the mock that served this request"><Edit /> Edit mock</button>}
+          {shown.type === 'MISS' && !savedMock && <button type="button" className="btn ghost" style={{ height: 24, padding: '0 8px', fontSize: 11 }} onClick={() => createMockForRequest(shown)} title="Create a mock for this request"><Plus /> Mock</button>}
+          {savedMock && <button type="button" className="btn ghost" style={{ height: 24, padding: '0 8px', fontSize: 11 }} onClick={() => editMock(savedMock.source)} title="A mock for this request already exists; open it"><Edit /> Edit mock</button>}
+          {shown.type === 'PROXY' && !savedMock && detailState === 'ready' && detail && <button type="button" className="btn ghost" style={{ height: 24, padding: '0 8px', fontSize: 11 }} onClick={() => onSaveAsMock(detail)} title="Save as mock"><Bookmark /> Save</button>}
           <button type="button" className="btn ghost icon" onClick={onClose} aria-label="Close drawer"><X /></button>
         </div>
         <div className="drawer-path">{shown.path}</div>

@@ -225,3 +225,48 @@ func TestStoreRejectsPathsAndStatusesThatCannotMatchOrServe(t *testing.T) {
 		}
 	}
 }
+
+func TestStoreNearMissesExplainWhyPathMocksDidNotAnswer(t *testing.T) {
+	store := NewStore(t.TempDir())
+	for _, mock := range []Mock{
+		{Method: "POST", Path: "/users", Source: "post.json"},
+		{Method: "GET", Path: "/users", Source: "query.json", Match: Match{Query: map[string]string{"status": "pending"}}},
+		{Method: "GET", Path: "/users", Source: "header.json", Match: Match{Headers: map[string]string{"X-Team": "qa"}}},
+		{Method: "GET", Path: "/users", Source: "body.json", Match: Match{Body: json.RawMessage(`{ "type": "credit" }`)}},
+		{Method: "GET", Path: "/other", Source: "other.json"},
+	} {
+		if _, err := store.Create(mock); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := store.Create(Mock{Method: "GET", Path: "/users", Source: "off.json", Match: Match{Query: map[string]string{"x": "1"}}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Toggle("off.json"); err != nil {
+		t.Fatal(err)
+	}
+
+	req := httptest.NewRequest("GET", "/users?status=done", nil)
+	if store.Resolve(req, nil) != nil {
+		t.Fatal("a mock answered the request")
+	}
+	got := map[string]string{}
+	for _, miss := range store.NearMisses(req, nil) {
+		got[miss.MockID] = miss.Reason
+	}
+	want := map[string]string{
+		"post.json":   "answers POST, not GET",
+		"query.json":  "needs query status=pending, got status=done",
+		"header.json": "needs header X-Team: qa, got none",
+		"body.json":   `needs the JSON body to contain {"type":"credit"}`,
+		"off.json":    "is disabled",
+	}
+	for id, reason := range want {
+		if got[id] != reason {
+			t.Errorf("%s: reason = %q, want %q", id, got[id], reason)
+		}
+	}
+	if _, ok := got["other.json"]; ok || len(got) != len(want) {
+		t.Errorf("near misses = %v, want only mocks for /users", got)
+	}
+}
