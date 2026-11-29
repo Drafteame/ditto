@@ -134,3 +134,11 @@ describe('linesToMap', () => {
     expect(linesToMap('  \n', ':')).toBeNull()
   })
 })
+
+describe('createNewMockState from a logged URI', () => {
+  it('decodes the path and query values the way the server matches them', () => {
+    const state = createNewMockState('GET', '/users/john%20doe?email=a%40b.com&tags=a%2Cb&q=x+y', 200)
+    expect(state.path).toBe('/users/john doe')
+    expect(state.matchQuery).toBe('email=a@b.com\ntags=a,b\nq=x y')
+  })
+})

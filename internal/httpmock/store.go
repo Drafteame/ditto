@@ -352,6 +352,20 @@ func validateMock(mock *Mock) error {
 	if mock.Method == "" || mock.Path == "" {
 		return fmt.Errorf("method and path are required")
 	}
+	if !strings.HasPrefix(mock.Path, "/") {
+		return fmt.Errorf("path %q must start with / (no scheme or host)", mock.Path)
+	}
+	if strings.Contains(mock.Path, "?") {
+		return fmt.Errorf("path %q must not contain a query string; add query parameters as match conditions", mock.Path)
+	}
+	if mock.Status != 0 && (mock.Status < 100 || mock.Status > 599) {
+		return fmt.Errorf("status %d must be between 100 and 599", mock.Status)
+	}
+	for _, step := range sequenceSteps(mock) {
+		if step.Status != 0 && (step.Status < 100 || step.Status > 599) {
+			return fmt.Errorf("sequence step status %d must be between 100 and 599", step.Status)
+		}
+	}
 	if src := mock.Source; src != "" &&
 		(src != filepath.Base(src) || strings.ContainsAny(src, `/\`) || !strings.HasSuffix(src, ".json") || src == ".json") {
 		return fmt.Errorf("source %q must be a .json file name", src)
@@ -390,6 +404,13 @@ func (s *Store) disableDuplicatesLocked(i int) []string {
 // path and match conditions.
 func sameRoute(a, b Mock) bool {
 	return strings.EqualFold(a.Method, b.Method) && a.Path == b.Path && a.Match.Equals(b.Match)
+}
+
+func sequenceSteps(mock *Mock) []Step {
+	if mock.Sequence == nil {
+		return nil
+	}
+	return mock.Sequence.Steps
 }
 
 func generateFilename(method, path string, existing []Mock) string {

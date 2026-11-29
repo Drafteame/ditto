@@ -209,3 +209,19 @@ func TestStoreKeepsEnabledStateAndSkipsBadFilesAcrossLoads(t *testing.T) {
 		t.Errorf("LoadErrors = %q, want one entry for broken.json", errs)
 	}
 }
+
+func TestStoreRejectsPathsAndStatusesThatCannotMatchOrServe(t *testing.T) {
+	store := NewStore(t.TempDir())
+	for _, mock := range []Mock{
+		{Method: "GET", Path: "https://api.example.com/users"},
+		{Method: "GET", Path: "users"},
+		{Method: "GET", Path: "/search?q=x"},
+		{Method: "GET", Path: "/a", Status: 42},
+		{Method: "GET", Path: "/a", Status: 1000},
+		{Method: "GET", Path: "/a", ResponseMode: "sequence", Sequence: &Sequence{Steps: []Step{{Status: 7}}}},
+	} {
+		if _, err := store.Create(mock); err == nil {
+			t.Errorf("Create(%s %s status %d) succeeded", mock.Method, mock.Path, mock.Status)
+		}
+	}
+}
