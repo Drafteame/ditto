@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { LogEvent } from '../types'
 import * as api from '../api'
-import { editMock } from '../actions'
+import { createMockForRequest, editMock } from '../actions'
 import { statusClass } from '../status'
 import { CodeBlock } from './CodeBlock'
-import { Alert, Bookmark, Check, Edit, Globe, X } from './icons'
+import { Alert, Bookmark, Check, Edit, Globe, Plus, X } from './icons'
 import { SocketEventInspector } from './SocketEventInspector'
 import { DownloadCapture } from './PayloadTools'
 import { captureMessage, formatBytes, formatHeaders, prettyJson } from '../payload'
@@ -45,7 +45,7 @@ function MatchBanner({ entry, target }: { entry: LogEvent; target: string }) {
   if (entry.type === 'RECORD') {
     return <div className="match-banner proxy"><Globe /><div className="flex-1 min-w-0"><div className="title">Recording event</div><div className="detail">Ditto logged <code>{entry.method}</code> for recording <code>{entry.path}</code>.</div></div></div>
   }
-  return <div className="match-banner miss"><Alert /><div className="flex-1 min-w-0"><div className="title">No mock, no target</div><div className="detail">Add a mock or configure a target URL to handle <code>{entry.path}</code></div></div></div>
+  return <div className="match-banner miss"><Alert /><div className="flex-1 min-w-0"><div className="title">No mock, no target</div><div className="detail"><button type="button" className="link" onClick={() => createMockForRequest(entry)}>Create a mock</button> or configure a target URL to handle <code>{entry.path}</code></div></div></div>
 }
 
 function QueryRows({ entry }: { entry: LogEvent }) {
@@ -123,6 +123,7 @@ export function Drawer({ entry, width, onResize, onClose, onSaveAsMock }: Drawer
           <StatusCell status={shown.status} />
           <div className="flex-1" />
           {shown.type === 'MOCK' && shown.mock_id && <button type="button" className="btn ghost" style={{ height: 24, padding: '0 8px', fontSize: 11 }} onClick={() => editMock(shown.mock_id!)} title="Open the mock that served this request"><Edit /> Edit mock</button>}
+          {shown.type === 'MISS' && <button type="button" className="btn ghost" style={{ height: 24, padding: '0 8px', fontSize: 11 }} onClick={() => createMockForRequest(shown)} title="Create a mock for this request"><Plus /> Mock</button>}
           {shown.type === 'PROXY' && detailState === 'ready' && detail && <button type="button" className="btn ghost" style={{ height: 24, padding: '0 8px', fontSize: 11 }} onClick={() => onSaveAsMock(detail)} title="Save as mock"><Bookmark /> Save</button>}
           <button type="button" className="btn ghost icon" onClick={onClose} aria-label="Close drawer"><X /></button>
         </div>

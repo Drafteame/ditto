@@ -40,6 +40,11 @@ export async function saveLogEntryAsMock(summary: LogEvent) {
   useAppUiStore.getState().setModalState(result.state)
 }
 
+/** Opens the mock editor for a request no mock answered, with its method, path and query. */
+export function createMockForRequest(entry: LogEvent) {
+  useAppUiStore.getState().setModalState(createNewMockState(entry.method, entry.path, 200))
+}
+
 export function createMock() {
   useAppUiStore.getState().setModalState(createNewMockState('GET', '', 200))
 }

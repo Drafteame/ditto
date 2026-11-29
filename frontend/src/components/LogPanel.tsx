@@ -1,10 +1,10 @@
 import { memo, useState, useEffect, useCallback, useMemo } from 'react'
 import type { LogEvent } from '../types'
 import { statusClass } from '../status'
-import { Bookmark, Clock, Edit } from './icons'
+import { Bookmark, Clock, Edit, Plus } from './icons'
 import { formatLocalTimestamp } from '../time'
 import { useVirtualList } from '../hooks/useVirtualList'
-import { editMock, openLogEntry, saveLogEntryAsMock } from '../actions'
+import { createMockForRequest, editMock, openLogEntry, saveLogEntryAsMock } from '../actions'
 import { useLogStore } from '../stores/useLogStore'
 import { useMockStore } from '../stores/useMockStore'
 
@@ -233,6 +233,20 @@ function LogRow({
             title="Open the mock that served this request"
           >
             <Edit /> Edit
+          </button>
+        )}
+        {entry.type === 'MISS' && (
+          <button
+            type="button"
+            onClick={e => {
+              e.stopPropagation()
+              createMockForRequest(entry)
+            }}
+            className="btn ghost"
+            style={{ height: 22, padding: '0 8px', fontSize: 11 }}
+            title="Create a mock for this request"
+          >
+            <Plus /> Mock
           </button>
         )}
         {isProxy && (
