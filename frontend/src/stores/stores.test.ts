@@ -1,7 +1,8 @@
 // The stores' synchronous reducers, driven through zustand's getState and
 // setState. Actions that call the API are covered once api.ts can be stubbed.
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LogEvent, Mock, PlayerEvent, PlayerState } from '../types'
+import { useEventTemplateStore } from './useEventTemplateStore'
 import { useLogStore } from './useLogStore'
 import { useMockStore } from './useMockStore'
 import { sequenceErrorMessage, useSequenceStore } from './useSequenceStore'
@@ -16,6 +17,7 @@ beforeEach(() => {
   useLogStore.setState(useLogStore.getInitialState(), true)
   useMockStore.setState(useMockStore.getInitialState(), true)
   useSequenceStore.setState(useSequenceStore.getInitialState(), true)
+  useEventTemplateStore.setState(useEventTemplateStore.getInitialState(), true)
 })
 
 describe('useLogStore', () => {
@@ -111,5 +113,25 @@ describe('sequenceErrorMessage', () => {
   it('keeps any other message', () => {
     expect(sequenceErrorMessage(new ApiError(404, 'sequence not found'))).toBe('sequence not found')
     expect(sequenceErrorMessage(new Error('Failed to fetch'))).toBe('Failed to fetch')
+  })
+})
+
+describe('store mutations', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('reload the list after a successful save', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response('{"id":"t1","name":"Ping"}'))
+      .mockResolvedValueOnce(new Response('{"templates":[{"id":"t1","name":"Ping"}]}'))
+    vi.stubGlobal('fetch', fetchMock)
+    await useEventTemplateStore.getState().saveTemplate({ name: 'Ping' })
+    expect(fetchMock.mock.calls.map(c => c[0])).toEqual(['/__ditto__/api/event-templates', '/__ditto__/api/event-templates'])
+    expect(useEventTemplateStore.getState().templates.map(t => t.id)).toEqual(['t1'])
+  })
+
+  it('reject on failure without setting the store error, which is for loads', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('name is required', { status: 400 })))
+    await expect(useEventTemplateStore.getState().saveTemplate({})).rejects.toThrow('name is required')
+    expect(useEventTemplateStore.getState().error).toBe('')
   })
 })

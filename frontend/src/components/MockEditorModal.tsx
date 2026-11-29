@@ -10,6 +10,7 @@ import { statusClass } from '../status'
 import { Alert, Braces, Check, ChevronRight, Copy, Plus, Refresh, Trash, X } from './icons'
 import { SearchBar } from './SearchBar'
 import { useConfirm } from './ConfirmDialog'
+import { showToast } from '../stores/useToastStore'
 
 function truncatePreview(text: string, maxLines = 6): string {
   if (!text) return ''
@@ -22,7 +23,6 @@ interface MockEditorModalProps {
   state: MockEditorState
   onClose: () => void
   onSaved: () => void
-  showToast: (message: string, kind?: 'warn') => void
 }
 
 function syncOverlayScroll(
@@ -227,7 +227,6 @@ export function MockEditorModal({
   state: initial,
   onClose,
   onSaved,
-  showToast,
 }: MockEditorModalProps) {
   const [method, setMethod] = useState(initial.method)
   const [path, setPath] = useState(initial.path)
@@ -323,7 +322,6 @@ export function MockEditorModal({
     initial.editingId,
     onClose,
     onSaved,
-    showToast,
   ])
 
   const handleDelete = useCallback(async () => {
@@ -350,7 +348,7 @@ export function MockEditorModal({
     } catch (err) {
       showToast(`Failed to delete mock: ${(err as Error).message}`, 'warn')
     }
-  }, [initial.editingId, method, path, confirm, onClose, onSaved, showToast])
+  }, [initial.editingId, method, path, confirm, onClose, onSaved])
 
   const handleOverlayMouseDown = useCallback(
     (e: React.MouseEvent) => {
@@ -368,7 +366,7 @@ export function MockEditorModal({
     } catch (err) {
       showToast(`Failed to reset counter: ${(err as Error).message}`, 'warn')
     }
-  }, [initial.editingId, showToast])
+  }, [initial.editingId])
 
   const addStep = useCallback(() => {
     setSequenceSteps(prev => {

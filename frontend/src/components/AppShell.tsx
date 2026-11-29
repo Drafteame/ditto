@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
-import type { LogEntry, Mock, ServerInfo, Toast, UpdateInfo } from '../types'
-import type { MockEditorState } from '../mockDraft'
+import { useShallow } from 'zustand/react/shallow'
+import { createMock, editMock, reloadMocks, saveLogEntryAsMock } from '../actions'
+import { useAppUiStore } from '../stores/useAppUiStore'
+import { useLogStore } from '../stores/useLogStore'
+import { useMockStore } from '../stores/useMockStore'
 import { Header } from './Header'
 import { UpdateBanner } from './UpdateBanner'
 import { Sidebar, CollapsedSidebarRail } from './Sidebar'
@@ -10,89 +13,27 @@ import { MockEditorModal } from './MockEditorModal'
 import { QRModal } from './QRModal'
 import { ToastContainer } from './ToastContainer'
 
-type MainView = 'requests' | 'sockets' | 'templates' | 'sequences' | 'recordings'
+// Fixed for the page's lifetime.
+const isDesktop = new URLSearchParams(window.location.search).get('desktop') === '1'
+const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
 
-interface AppShellProps {
-  children: ReactNode
-  activeView: MainView
-  channelCount: number
-  connected: boolean
-  connectedClientCount: number
-  drawerWidth: number
-  eventTemplateCount: number
-  isDesktop: boolean
-  isMobile: boolean
-  modalState: MockEditorState | null
-  mocks: Mock[]
-  qrOpen: boolean
-  selectedEntry: LogEntry | null
-  gapNotice: string | null
-  sequenceCount: number
-  recordingCount: number
-  serverInfo: ServerInfo | null
-  sidebarCollapsed: boolean
-  sidebarOpen: boolean
-  toasts: Toast[]
-  updateInfo: UpdateInfo | null
-  onChangeView: (view: MainView) => void
-  onClearLog: () => void
-  onCloseDrawer: () => void
-  onDismissGap: () => void
-  onCreateMock: () => void
-  onEditMock: (id: string) => void
-  onMocksChanged: () => void
-  onReloadMocks: () => Promise<void>
-  onResizeDrawer: (width: number) => void
-  onSaveAsMock: (entry: LogEntry) => void
-  onSetModalState: (state: MockEditorState | null) => void
-  onSetQrOpen: (open: boolean) => void
-  onSetSidebarCollapsed: (collapsed: boolean) => void
-  onSetSidebarOpen: (open: boolean) => void
-  onSetUpdateInfo: (info: UpdateInfo | null) => void
-  onToggleSidebar: () => void
-  showToast: (message: string, kind?: 'warn') => void
-}
+/** The page frame around the active view: header, sidebar, tabs, drawer and overlays. */
+export function AppShell({ children }: { children: ReactNode }) {
+  const { mocks, serverInfo, loadMocks } = useMockStore(useShallow(state => ({
+    mocks: state.mocks,
+    serverInfo: state.serverInfo,
+    loadMocks: state.loadMocks,
+  })))
+  const { connected, selectedEntry, gapNotice, clearLog, selectLog, setGapNotice } = useLogStore(useShallow(state => ({
+    connected: state.connected,
+    selectedEntry: state.selectedEntry,
+    gapNotice: state.gapNotice,
+    clearLog: state.clearLog,
+    selectLog: state.selectLog,
+    setGapNotice: state.setGapNotice,
+  })))
+  const ui = useAppUiStore()
 
-export function AppShell({
-  children,
-  activeView,
-  channelCount,
-  connected,
-  connectedClientCount,
-  drawerWidth,
-  eventTemplateCount,
-  isDesktop,
-  isMobile,
-  modalState,
-  mocks,
-  qrOpen,
-  selectedEntry,
-  gapNotice,
-  sequenceCount,
-  recordingCount,
-  serverInfo,
-  sidebarCollapsed,
-  sidebarOpen,
-  toasts,
-  updateInfo,
-  onChangeView,
-  onClearLog,
-  onCloseDrawer,
-  onDismissGap,
-  onCreateMock,
-  onEditMock,
-  onMocksChanged,
-  onReloadMocks,
-  onResizeDrawer,
-  onSaveAsMock,
-  onSetModalState,
-  onSetQrOpen,
-  onSetSidebarCollapsed,
-  onSetSidebarOpen,
-  onSetUpdateInfo,
-  onToggleSidebar,
-  showToast,
-}: AppShellProps) {
   return (
     <>
       <Header
@@ -100,67 +41,57 @@ export function AppShell({
         connected={connected}
         isDesktop={isDesktop}
         isMobile={isMobile}
-        onReloadMocks={onReloadMocks}
-        onClearLog={onClearLog}
-        onShowQR={() => onSetQrOpen(true)}
-        onToggleSidebar={onToggleSidebar}
+        onReloadMocks={reloadMocks}
+        onClearLog={clearLog}
+        onShowQR={() => ui.setQrOpen(true)}
+        onToggleSidebar={ui.toggleSidebarOpen}
       />
 
-      {updateInfo && <UpdateBanner info={updateInfo} onDismiss={() => onSetUpdateInfo(null)} />}
+      {ui.updateInfo && <UpdateBanner info={ui.updateInfo} onDismiss={() => ui.setUpdateInfo(null)} />}
       {gapNotice && <div className="log-gap-banner" role="status">
         <span>{gapNotice}</span>
-        <button type="button" onClick={onDismissGap} aria-label="Dismiss event history notice">Dismiss</button>
+        <button type="button" onClick={() => setGapNotice(null)} aria-label="Dismiss event history notice">Dismiss</button>
       </div>}
 
       <main className="flex flex-1 overflow-hidden min-h-0">
-        {sidebarCollapsed && <CollapsedSidebarRail onExpand={() => onSetSidebarCollapsed(false)} />}
+        {ui.sidebarCollapsed && <CollapsedSidebarRail onExpand={() => ui.setSidebarCollapsed(false)} />}
         <Sidebar
-          open={sidebarOpen}
-          collapsed={sidebarCollapsed}
+          open={ui.sidebarOpen}
+          collapsed={ui.sidebarCollapsed}
           mocks={mocks}
           serverInfo={serverInfo}
-          onClose={() => onSetSidebarOpen(false)}
-          onCollapse={() => onSetSidebarCollapsed(true)}
-          onMocksChanged={onMocksChanged}
-          onEditMock={onEditMock}
-          onCreateMock={onCreateMock}
-          showToast={showToast}
+          onClose={() => ui.setSidebarOpen(false)}
+          onCollapse={() => ui.setSidebarCollapsed(true)}
+          onMocksChanged={loadMocks}
+          onEditMock={editMock}
+          onCreateMock={createMock}
         />
         <section className="flex-1 flex flex-col min-w-0 min-h-0">
-          <MainTabs
-            activeView={activeView}
-            channelCount={channelCount}
-            connectedClientCount={connectedClientCount}
-            eventTemplateCount={eventTemplateCount}
-            sequenceCount={sequenceCount}
-            recordingCount={recordingCount}
-            onChange={onChangeView}
-          />
+          <MainTabs />
           {children}
         </section>
-        {selectedEntry && <button type="button" className="drawer-backdrop" aria-label="Close event inspector" onClick={onCloseDrawer} />}
+        {selectedEntry && <button type="button" className="drawer-backdrop" aria-label="Close event inspector" onClick={() => selectLog(null)} />}
         {selectedEntry && (
           <Drawer
             entry={selectedEntry}
-            width={drawerWidth}
-            onResize={onResizeDrawer}
-            onClose={onCloseDrawer}
-            onSaveAsMock={onSaveAsMock}
+            width={ui.drawerWidth}
+            onResize={ui.setDrawerWidth}
+            onClose={() => selectLog(null)}
+            onSaveAsMock={saveLogEntryAsMock}
           />
         )}
       </main>
 
-      {modalState && (
+      {ui.modalState && (
         <MockEditorModal
-          state={modalState}
-          onClose={() => onSetModalState(null)}
-          onSaved={onMocksChanged}
-          showToast={showToast}
+          state={ui.modalState}
+          onClose={() => ui.setModalState(null)}
+          onSaved={loadMocks}
         />
       )}
-      {qrOpen && <QRModal onClose={() => onSetQrOpen(false)} />}
+      {ui.qrOpen && <QRModal onClose={() => ui.setQrOpen(false)} />}
 
-      <ToastContainer toasts={toasts} />
+      <ToastContainer />
     </>
   )
 }

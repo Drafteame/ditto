@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { copyText } from '../clipboard'
-import { useToastStore } from '../stores/useToastStore'
+import { showToast } from '../stores/useToastStore'
 
 export function useCopy(text: string) {
   const [copied, setCopied] = useState(false)
@@ -11,7 +11,7 @@ export function useCopy(text: string) {
       setCopied(true)
       if (timer.current) clearTimeout(timer.current)
       timer.current = setTimeout(() => setCopied(false), 1500)
-    }, () => useToastStore.getState().showToast('Could not copy to the clipboard', 'warn'))
+    }, () => showToast('Could not copy to the clipboard', 'warn'))
   }, [text])
 
   return { copied, handleCopy }

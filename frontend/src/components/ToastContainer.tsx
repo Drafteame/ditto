@@ -1,11 +1,8 @@
-import type { Toast } from '../types'
+import { useToastStore } from '../stores/useToastStore'
 import { Alert, Check } from './icons'
 
-interface ToastContainerProps {
-  toasts: Toast[]
-}
-
-export function ToastContainer({ toasts }: ToastContainerProps) {
+export function ToastContainer() {
+  const toasts = useToastStore(state => state.toasts)
   if (toasts.length === 0) return null
 
   return (

@@ -19,6 +19,7 @@ import type { ChannelMode } from '../types'
 import { formatLocalTimestamp } from '../time'
 import { virtualRange } from '../virtual'
 import { useConfirm } from './ConfirmDialog'
+import { showToast } from '../stores/useToastStore'
 
 interface SocketPanelProps {
   clients: SocketClient[]
@@ -41,7 +42,6 @@ interface SocketPanelProps {
   onUploadSchemaPack: (file: File) => Promise<void>
   onDeleteSchemaPack: (id: string) => Promise<void>
   onDispatchTemplate: (id: string, variables: Record<string, string>) => Promise<EventTemplateDispatchResult>
-  showToast: (message: string, kind?: 'warn') => void
 }
 
 const DEFAULT_PAYLOAD = `{
@@ -70,7 +70,6 @@ export function SocketPanel({
   onUploadSchemaPack,
   onDeleteSchemaPack,
   onDispatchTemplate,
-  showToast,
 }: SocketPanelProps) {
   const channels = useMemo(() => {
     const set = new Set<string>()
@@ -323,7 +322,6 @@ export function SocketPanel({
                       onCommit={async rate => {
                         await setChannelMode(item, current, rate)
                       }}
-                      showToast={showToast}
                     />
                   </div>
                 )
@@ -494,7 +492,6 @@ export function SocketPanel({
           onRefresh={onRefreshSchemas}
           onUpload={onUploadSchemaPack}
           onDelete={onDeleteSchemaPack}
-          showToast={showToast}
         />
       )}
     </section>
@@ -545,11 +542,9 @@ function SocketEventRow({ entry, selected, onSelect }: { entry: LogEntry; select
 function ChannelRateCapInput({
   value,
   onCommit,
-  showToast,
 }: {
   value: number
   onCommit: (rate: number) => Promise<void>
-  showToast: (message: string, kind?: 'warn') => void
 }) {
   const [draft, setDraft] = useState(String(value))
 
@@ -600,7 +595,6 @@ function SchemaPacksModal({
   onRefresh,
   onUpload,
   onDelete,
-  showToast,
 }: {
   packs: SchemaPack[]
   types: SchemaTypeDescriptor[]
@@ -610,7 +604,6 @@ function SchemaPacksModal({
   onRefresh: () => void
   onUpload: (file: File) => Promise<void>
   onDelete: (id: string) => Promise<void>
-  showToast: (message: string, kind?: 'warn') => void
 }) {
   const [uploading, setUploading] = useState(false)
   const [dragActive, setDragActive] = useState(false)
