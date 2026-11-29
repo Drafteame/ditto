@@ -104,15 +104,15 @@ If the answer is no, we need to fix the UX before adding new capabilities.
 - ~~Go embed updated to serve from `frontend/dist/`~~
 - ~~CI pipeline updated with Node.js setup and frontend build step~~
 - ~~CI workflow added for PR/push validation (frontend + headless + Wails builds)~~
-- ~~Old `web/` and `desktop/` removed~~
+- ~~Old `web/` UI removed (`desktop/` now only holds the small Wails loader page)~~
 
-### v1.5 — Sequences
+### v1.5 — Sequences ✅
 
 Return different responses on subsequent calls to the same endpoint. Essential for testing polling flows.
 
-- Define an ordered list of responses for a mock. Each call advances to the next response.
-- Configurable behavior when the sequence ends: loop, stay on last, or reset.
-- UI: visual sequence editor showing the response chain.
+- ~~Define an ordered list of responses for a mock. Each call advances to the next response.~~
+- ~~Configurable behavior when the sequence ends: loop, stay on last, or reset~~ (plus proxy to the real backend after the last step)
+- ~~UI: visual sequence editor showing the response chain~~, with the next step shown live in the sidebar and a counter reset
 - Example: `GET /deposits/status` → call 1: `{"status": "pending"}` → call 2: `{"status": "processing"}` → call 3: `{"status": "completed"}`.
 
 ### v1.6 — Scenarios (hybrid HTTP + WebSocket)
@@ -200,7 +200,7 @@ The work is broken into milestones (M0–M9). The MVP — M0 through M5 — ship
 - ✅ **Schema packs** (M2): load `.proto` files at runtime (dynamic descriptors, no codegen). UI shows type dropdown + JSON editor with schema-aware autocomplete; Ditto serializes to Protobuf at dispatch.
 - ✅ **Event templates** (M3): save reusable parameterized events (`{{ticketId}}`, `{{userId}}`, etc.).
 - ✅ **Event sequences** (M4): timed event timelines with transport controls (play/pause/scrub/speed). `delay_ms` is wait-before-step (including step 1); `speed = 0` is Max mode and skips waits; playback uses a snapshot taken at `play` so edits affect the next run.
-- ✅ **Per-channel modes + live target** (M5): each channel can be `mock`, `live` (passthrough to real backend), `record`, or `mixed`, using a server-level WS upstream. Mode decisions sit behind `dispatchRendered` (see [ADR 0001](docs/adr/0001-channel-modes-via-dispatch-rendered.md)).
+- ✅ **Per-channel modes + live target** (M5): each channel can be `mock`, `live` (passthrough to real backend), `record`, or `mixed`, using a server-level WS upstream. Mode decisions sit behind the single socket exit point, `socket.Hub.Dispatch` (see [ADR 0001](docs/adr/0001-channel-modes-via-dispatch-rendered.md)).
 - ✅ **Recordings capture** (M5): capture raw-frame-first WS sessions to disk with manifests, JSONL frames, decode metadata, rate caps, and visible drop counters. Decoder strategy: [ADR 0004](docs/adr/0004-recording-decoder-strategy.md).
 - ✅ **Live bridge + mixed mode** (M5): share one upstream WS connection per active channel, forward raw frames both directions, and keep local injections available in `mixed` mode.
 - ✅ **Recording operations UI** (M5): configure channel modes/rate caps, set the Live Target, start/stop recordings, browse recording manifests, and prepare paged frame loading for M6.

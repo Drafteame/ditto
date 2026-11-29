@@ -128,8 +128,8 @@ delay after applying the current speed.
 
 If a resolved step has `type_name`, Ditto validates that the schema type is
 loaded and pre-encodes the rendered payload before dispatch. The pre-encoded
-payload is passed through `dispatchRendered`, so sequences use the same socket
-exit point as manual dispatch and templates.
+payload is passed through `socket.Hub.Dispatch`, so sequences use the same
+socket exit point as manual dispatch and templates.
 
 ## Runtime Snapshots
 

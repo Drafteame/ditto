@@ -2,7 +2,11 @@
 
 ## Status
 
-Proposed (will commit when M5 / M7 starts)
+Accepted (implemented in M5)
+
+> Since the 2026-11 refactor the names below have changed: `ChannelModeRegistry`
+> is `channelmode.Registry`, and `dispatchRendered` is `socket.Hub.Dispatch`,
+> which is still the single exit point for socket delivery.
 
 ## Context
 

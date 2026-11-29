@@ -46,7 +46,7 @@ Domain-specific data (Protobuf schemas, mocks, recordings, scenarios) lives in *
 |---|---|
 | Protobuf handling | Dynamic descriptors at runtime (`bufbuild/protocompile` + `google.golang.org/protobuf/dynamicpb` + `protojson`). No codegen, no schema coupling. |
 | Schema distribution | "Schema packs" — zip bundles with manifest + descriptors, loaded by the user. |
-| Frontend state | Zustand from M0. Theme-scoped stores (`useSocketStore`, `useScenarioStore`, `useSchemaStore`, etc.). |
+| Frontend state | Zustand. One store per area in `frontend/src/stores/` (`useMockStore`, `useLogStore`, `useSocketStore`, `useSchemaStore`, `useSequenceStore`, …); see the frontend section of [ARCHITECTURE.md](ARCHITECTURE.md#frontend). |
 | WS library | `github.com/coder/websocket`, the maintained successor of `nhooyr.io/websocket` (no CGO, plays well with Wails). |
 | Filesystem layout | Designed from day 1 to be exportable as `.dittopack`. |
 | Match/scenario simulation | No hardcoded generators. Composition of record + replay + scenario + dispatch. |
@@ -63,7 +63,8 @@ Domain-specific data (Protobuf schemas, mocks, recordings, scenarios) lives in *
   event_templates/     ← reusable parameterized events
   sequences/           ← ordered event timelines
   recordings/          ← real captured WS traffic
-  scenarios/           ← HTTP mocks + sequences + triggers, atomic activation
+  channel_modes/       ← per-channel mode config (state.json)
+  scenarios/           ← reserved: HTTP mocks + sequences + triggers, atomic activation (not implemented yet)
 ```
 
 ## `.dittopack` manifest format
@@ -168,4 +169,4 @@ Schema packs describe types. Profiles describe how a backend wraps those types o
 - **HTTP→Socket triggers:** see [ADR 0002 — Fire And Forget For HTTP Triggers](adr/0002-fire-and-forget-for-http-triggers.md).
 - **Bundle ID stability:** see [ADR 0003 — Bundle ID Stability Policy](adr/0003-bundle-id-stability-policy.md).
 - **Recording decoder strategy:** see [ADR 0004 — Recording Decoder Strategy](adr/0004-recording-decoder-strategy.md).
-- **Performance:** the `SequencePlayer` should run dozens of concurrent sequences without saturation. Benchmark from M4.
+- **Performance:** the sequence player (`sequence.Player`) should run dozens of concurrent sequences without saturation. Benchmark from M4.
