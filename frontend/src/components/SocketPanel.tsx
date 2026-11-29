@@ -18,6 +18,7 @@ import { useChannelModeStore } from '../stores/useChannelModeStore'
 import type { ChannelMode } from '../types'
 import { formatLocalTimestamp } from '../time'
 import { virtualRange } from '../virtual'
+import { useConfirm } from './ConfirmDialog'
 
 interface SocketPanelProps {
   clients: SocketClient[]
@@ -614,6 +615,7 @@ function SchemaPacksModal({
   const [uploading, setUploading] = useState(false)
   const [dragActive, setDragActive] = useState(false)
   const dragCounter = useRef(0)
+  const confirm = useConfirm()
 
   async function uploadFiles(files: File[]) {
     const accepted = files.filter(file => /\.(proto|zip)$/i.test(file.name))
@@ -696,9 +698,13 @@ function SchemaPacksModal({
   }
 
   async function handleDelete(pack: SchemaPack) {
-    if (!window.confirm(`Delete schema pack "${pack.name}"?`)) {
-      return
-    }
+    const ok = await confirm({
+      title: 'Delete schema pack?',
+      message: <>Schema pack <code className="font-mono text-fg-0">{pack.name}</code> will be deleted.</>,
+      confirmLabel: 'Delete',
+      danger: true,
+    })
+    if (!ok) return
     try {
       await onDelete(pack.id)
       showToast(`Deleted schema pack ${pack.name}`)
