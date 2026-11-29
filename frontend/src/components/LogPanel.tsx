@@ -48,7 +48,7 @@ export const LogPanel = memo(function LogPanel() {
   }, [entries, activeFilter, search])
   const latestEntry = entries[entries.length - 1]
   // The header row (36px) sits inside the scroll container.
-  const { ref: listRef, range, onScroll, scrollToTop, scrollToBottom } = useVirtualList({ count: filteredEntries.length, rowHeight: 36, headerHeight: 36 })
+  const { ref: listRef, range, viewportHeight, onScroll, scrollToTop, scrollToBottom } = useVirtualList({ count: filteredEntries.length, rowHeight: 36, headerHeight: 36 })
 
   useEffect(() => {
     if (autoScroll) {
@@ -57,6 +57,13 @@ export const LogPanel = memo(function LogPanel() {
       setShowJump(true)
     }
   }, [latestEntry?.cursor, latestEntry?.id, autoScroll, entries.length, scrollToBottom])
+
+  // The tab is hidden with display: none while another tab is shown, so
+  // entries that arrive meanwhile cannot be scrolled to. Follow the latest
+  // entry again once the list is visible (or resized).
+  useEffect(() => {
+    if (autoScroll) scrollToBottom()
+  }, [viewportHeight, autoScroll, scrollToBottom])
 
   const handleScroll = useCallback((el: HTMLDivElement) => {
     const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 50

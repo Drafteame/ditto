@@ -15,6 +15,7 @@ interface VirtualListOptions {
  *
  * `ref` is a callback ref, so the container is measured whenever it
  * mounts, including a list that only appears once it has rows.
+ * `viewportHeight` is 0 while the container is hidden (display: none).
  */
 export function useVirtualList({ count, rowHeight, headerHeight = 0 }: VirtualListOptions) {
   const elementRef = useRef<HTMLDivElement | null>(null)
@@ -50,5 +51,5 @@ export function useVirtualList({ count, rowHeight, headerHeight = 0 }: VirtualLi
   }, [])
 
   const range = virtualRange(Math.max(0, scroll.top - headerHeight), Math.max(rowHeight, scroll.height - headerHeight), rowHeight, count)
-  return { ref, range, onScroll, scrollToTop, scrollToBottom }
+  return { ref, range, viewportHeight: scroll.height, onScroll, scrollToTop, scrollToBottom }
 }
