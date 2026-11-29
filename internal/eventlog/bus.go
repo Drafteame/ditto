@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -15,7 +16,30 @@ type retainedEvent struct {
 	event Event
 	size  int
 	seq   uint64
+	kind  eventKind
 }
+
+// eventKind splits retention, so a busy socket can't evict HTTP history.
+type eventKind int
+
+const (
+	httpKind eventKind = iota
+	socketKind
+	kindCount
+)
+
+// kindOf files MOCK, PROXY and MISS as HTTP and everything else (socket
+// frames, mode changes, recordings) as socket.
+func kindOf(event Event) eventKind {
+	switch event.Type {
+	case "MOCK", "PROXY", "MISS":
+		return httpKind
+	}
+	return socketKind
+}
+
+// maxRetainedTotal is every event the bus can retain across kinds.
+const maxRetainedTotal = int(kindCount) * MaxRetainedEvents
 
 // HistoryGap reports events between two cursors that are no longer
 // retained or were dropped for a slow subscriber.
@@ -44,10 +68,15 @@ type Bus struct {
 	clients        map[chan Event]struct{}
 	summaryClients map[chan Event]struct{}
 	retained       []retainedEvent
-	retainedBytes  int
-	session        string
-	nextSeq        uint64
-	log            *Printer
+	retainedCount  [kindCount]int
+	retainedBytes  [kindCount]int
+	// lostSeq is the newest event evicted or cleared, and droppedSeq the
+	// newest one too large to retain; a cursor older than either has a gap.
+	lostSeq    uint64
+	droppedSeq uint64
+	session    string
+	nextSeq    uint64
+	log        *Printer
 }
 
 // NewBus returns a bus that also writes every published event to log.
@@ -104,19 +133,33 @@ func (b *Bus) publishWithSummary(event Event, send bool) Event {
 		encoded, _ = json.Marshal(stored)
 	}
 	if len(encoded) <= MaxRetainedBytes {
-		for len(b.retained) > 0 && (len(b.retained) >= MaxRetainedEvents || b.retainedBytes+len(encoded) > MaxRetainedBytes) {
-			b.retainedBytes -= b.retained[0].size
-			b.retained[0] = retainedEvent{}
-			b.retained = b.retained[1:]
+		kind := kindOf(stored)
+		for b.retainedCount[kind] >= MaxRetainedEvents || b.retainedBytes[kind]+len(encoded) > MaxRetainedBytes {
+			b.evictOldestLocked(kind)
 		}
-		b.retained = append(b.retained, retainedEvent{event: stored, size: len(encoded), seq: seq})
-		b.retainedBytes += len(encoded)
+		b.retained = append(b.retained, retainedEvent{event: stored, size: len(encoded), seq: seq, kind: kind})
+		b.retainedCount[kind]++
+		b.retainedBytes[kind] += len(encoded)
+	} else {
+		b.droppedSeq = seq
 	}
 	if send {
 		b.broadcastLocked(summaryEvent(event), event)
 	}
 	b.mu.Unlock()
 	return event
+}
+
+// evictOldestLocked drops the oldest retained event of kind.
+// ponytail: O(n) delete from the middle of at most 10,000 events; keep one
+// slice per kind if publishing at high rates shows up in profiles.
+func (b *Bus) evictOldestLocked(kind eventKind) {
+	i := slices.IndexFunc(b.retained, func(r retainedEvent) bool { return r.kind == kind })
+	evicted := b.retained[i]
+	b.lostSeq = max(b.lostSeq, evicted.seq)
+	b.retainedCount[kind]--
+	b.retainedBytes[kind] -= evicted.size
+	b.retained = slices.Delete(b.retained, i, i+1)
 }
 
 func (b *Bus) cursor(seq uint64) string {
@@ -171,7 +214,7 @@ func (b *Bus) SubscribeAfter(cursor string) (chan Event, []Event, *HistoryGap) {
 	ch := make(chan Event, 64)
 	b.clients[ch] = struct{}{}
 	b.summaryClients[ch] = struct{}{}
-	history := b.historyLocked(HistoryQuery{Since: cursor, Limit: MaxRetainedEvents})
+	history := b.historyLocked(HistoryQuery{Since: cursor, Limit: maxRetainedTotal})
 	return ch, history.Events, history.Gap
 }
 
@@ -179,7 +222,8 @@ func (b *Bus) SubscribeAfter(cursor string) (chan Event, []Event, *HistoryGap) {
 // after it. Cursors keep counting, so clients' cursors stay valid.
 func (b *Bus) Clear() {
 	b.mu.Lock()
-	b.retained, b.retainedBytes = nil, 0
+	b.retained, b.retainedCount, b.retainedBytes = nil, [kindCount]int{}, [kindCount]int{}
+	b.lostSeq = b.nextSeq
 	b.mu.Unlock()
 }
 
@@ -223,8 +267,8 @@ func (b *Bus) historyLocked(q HistoryQuery) History {
 	if limit <= 0 {
 		limit = 500
 	}
-	if limit > MaxRetainedEvents {
-		limit = MaxRetainedEvents
+	if limit > maxRetainedTotal {
+		limit = maxRetainedTotal
 	}
 	if offset < 0 {
 		offset = 0
@@ -246,17 +290,17 @@ func (b *Bus) historyLocked(q HistoryQuery) History {
 		result.OldestCursor = b.retained[0].event.Cursor
 	}
 	result.LatestCursor = b.latestCursorLocked()
-	if len(b.retained) == 0 && b.nextSeq > sinceSeq && from == "" && to == "" &&
-		(cursor != "" || channel == "" && method == "" && direction == "" && source == "" && dispatchID == "") {
-		if result.Gap == nil {
-			result.Gap = &HistoryGap{Reason: "retention_empty", To: result.LatestCursor}
-		}
-	} else if len(b.retained) > 0 && from == "" && to == "" {
-		oldest := b.retained[0].seq
-		if cursor == "" && oldest > 1 && channel == "" && method == "" && direction == "" && source == "" && dispatchID == "" && result.Gap == nil {
-			result.Gap = &HistoryGap{Reason: "retention_window", To: b.cursor(oldest - 1)}
-		} else if cursor != "" && sinceSession == b.session && sinceSeq+1 < oldest && result.Gap == nil {
-			result.Gap = &HistoryGap{Reason: "evicted", From: cursor, To: b.cursor(oldest - 1)}
+	unfiltered := channel == "" && method == "" && direction == "" && source == "" && dispatchID == ""
+	if from == "" && to == "" && result.Gap == nil {
+		switch {
+		case cursor != "" && b.lostSeq > sinceSeq:
+			result.Gap = &HistoryGap{Reason: "evicted", From: cursor, To: b.cursor(b.lostSeq)}
+		case cursor != "" && b.droppedSeq > sinceSeq:
+			result.Gap = &HistoryGap{Reason: "event_not_retained", From: cursor, To: b.cursor(b.droppedSeq)}
+		case cursor == "" && unfiltered && b.lostSeq > 0:
+			result.Gap = &HistoryGap{Reason: "retention_window", To: b.cursor(b.lostSeq)}
+		case cursor == "" && unfiltered && b.droppedSeq > 0:
+			result.Gap = &HistoryGap{Reason: "event_not_retained", To: b.cursor(b.droppedSeq)}
 		}
 	}
 	var fromSeq, toSeq uint64
@@ -274,25 +318,6 @@ func (b *Bus) historyLocked(q HistoryQuery) History {
 			result.Gap = &HistoryGap{Reason: "server_reset", From: to, To: result.LatestCursor}
 		} else {
 			toSeq = seq
-		}
-	}
-	// A missing sequence belongs to the complete cursor stream, even if the
-	// caller later filters the events to a channel or method.
-	if from == "" && to == "" && result.Gap == nil &&
-		(cursor != "" && sinceSession == b.session || cursor == "" && channel == "" && method == "" && direction == "" && source == "" && dispatchID == "") {
-		last := sinceSeq
-		for _, retained := range b.retained {
-			if retained.seq <= sinceSeq {
-				continue
-			}
-			if last > 0 && retained.seq > last+1 {
-				result.Gap = &HistoryGap{Reason: "event_not_retained", From: b.cursor(last + 1), To: b.cursor(retained.seq - 1)}
-				break
-			}
-			last = retained.seq
-		}
-		if result.Gap == nil && last > 0 && b.nextSeq > last {
-			result.Gap = &HistoryGap{Reason: "event_not_retained", From: b.cursor(last + 1), To: b.cursor(b.nextSeq)}
 		}
 	}
 	filtered := make([]Event, 0)

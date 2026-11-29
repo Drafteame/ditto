@@ -67,7 +67,7 @@ export function startLiveUpdates(): () => void {
     onConnect: () => log.setConnected(true),
     onDisconnect: () => log.setConnected(false),
     onReconnect: loadAll,
-    recover: since => api.fetchLogHistory({ since, limit: 5000 }),
+    recover: since => api.fetchLogHistory({ since, limit: 10000 }),
     onGap: (gap, marker) => {
       const reason = gap?.reason ?? marker.gap_reason ?? 'stream_gap'
       if (reason === 'server_reset') log.clearLog()

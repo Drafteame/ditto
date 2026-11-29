@@ -35,6 +35,13 @@ describe('mergeLogEvents', () => {
     const batch = Array.from({ length: 5001 }, (_, i) => event(i + 6))
     expect(mergeLogEvents(recovered, batch, 5000)).toHaveLength(5000)
   })
+
+  it('keeps the limit per kind, so socket traffic does not push out requests', () => {
+    const request = event(100, { type: 'MOCK', id: 'request' })
+    const sockets = Array.from({ length: 10 }, (_, i) => event(101 + i))
+    const merged = mergeLogEvents([request], sockets, 4)
+    expect(ids(merged)).toEqual(['request', ...ids(sockets.slice(-4))])
+  })
 })
 
 describe('recoveryCursor', () => {
