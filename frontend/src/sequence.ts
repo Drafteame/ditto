@@ -1,4 +1,4 @@
-import type { Sequence } from './types'
+import type { Mock, Sequence } from './types'
 
 // Given the step just served (1-based), compute the cursor the backend will
 // read on the next call. Mirrors the advance logic in mock.go:MatchAndResolve.
@@ -35,4 +35,23 @@ export function describeSequence(sequence: Sequence | undefined): SequenceDispla
     fallbackNext,
     proxyNext,
   }
+}
+
+// For sequence mocks, return the most severe status the backend can actually
+// serve. The static fallback is only included when on_end === 'reset' because
+// that's the only mode where the proxy serves it (between cycles); in 'loop',
+// 'stay', and 'proxy' the cursor never serves the fallback body, so showing
+// its color in the sidebar would flag an error that never happens. Returns
+// null when there are no steps.
+export function worstSequenceStatus(mock: Mock): number | null {
+  const steps = mock.sequence?.steps
+  if (!steps || steps.length === 0) return null
+  let worst = 0
+  if (mock.sequence?.on_end === 'reset') {
+    worst = mock.status || 0
+  }
+  for (const step of steps) {
+    if ((step.status || 0) > worst) worst = step.status || 0
+  }
+  return worst || null
 }

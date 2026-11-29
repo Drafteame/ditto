@@ -3,7 +3,8 @@ import type { LogEntry } from '../types'
 import { useLogStore } from '../stores/useLogStore'
 import * as api from '../api'
 import { CodeBlock } from './CodeBlock'
-import { DownloadCapture, decodePayloadText, formatBytes } from './PayloadTools'
+import { DownloadCapture } from './PayloadTools'
+import { decodePayloadText, formatBytes } from '../payload'
 
 type SocketEvent = Pick<LogEntry, 'type' | 'method' | 'path' | 'timestamp'> & Partial<LogEntry>
 type InspectorTab = 'overview' | 'payload' | 'frame' | 'delivery'

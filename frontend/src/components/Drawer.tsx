@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { LogEntry, LogPayloadMetadata } from '../types'
+import type { LogEntry } from '../types'
 import * as api from '../api'
 import { statusClass } from '../status'
 import { CodeBlock } from './CodeBlock'
 import { Alert, Bookmark, Check, Globe, X } from './icons'
 import { SocketEventInspector } from './SocketEventInspector'
-import { DownloadCapture, formatBytes } from './PayloadTools'
+import { DownloadCapture } from './PayloadTools'
+import { captureMessage, formatBytes, formatHeaders, prettyJson } from '../payload'
 
 export const DRAWER_MIN_WIDTH = 340
 export const DRAWER_MAX_WIDTH = 720
@@ -22,39 +23,6 @@ type Tab = 'overview' | 'request' | 'response'
 
 function StatusCell({ status }: { status: number }) {
   return <span className={`st ${statusClass(status)} font-mono text-[12px]`}>{status || '-'}</span>
-}
-
-function prettyJson(raw: string | undefined): string | undefined {
-  if (!raw) return undefined
-  try {
-    return JSON.stringify(JSON.parse(raw), null, 2)
-  } catch {
-    return undefined
-  }
-}
-
-function formatHeaders(headers: Record<string, string[]> | undefined): string {
-  if (!headers) return ''
-  return Object.keys(headers).sort((a, b) => a.localeCompare(b))
-    .flatMap(name => headers[name].map(value => `${name}: ${value}`)).join('\n')
-}
-
-function captureMessage(meta: LogPayloadMetadata | undefined, label: string): string | null {
-  if (!meta) return null
-  switch (meta.capture_status) {
-    case 'empty': return `${label} capture completed; the body is empty.`
-    case 'not_captured': return `${label} body was not captured.`
-    case 'captured': return `Captured ${formatBytes(meta.size_bytes)}${meta.encoding ? ` (${meta.encoding})` : ''}.`
-    case 'truncated': return meta.captured_bytes >= meta.size_bytes
-      ? `The decoded preview is limited; all ${formatBytes(meta.size_bytes)} of captured wire bytes are available.`
-      : `Captured ${formatBytes(meta.captured_bytes)} of ${formatBytes(meta.size_bytes)}. The body is truncated.`
-    case 'binary': return `Binary payload: ${formatBytes(meta.size_bytes)}; ${formatBytes(meta.captured_bytes)} bytes are available.`
-    case 'metadata_only': return `Payload metadata captured (${formatBytes(meta.size_bytes)}); content is not stored separately.`
-    case 'error': return `${label} capture failed${meta.error ? `: ${meta.error}` : '.'}`
-    case 'unavailable': return `${label} body is unavailable.`
-    case 'omitted': return `${label} body was omitted.`
-    default: return `${label} capture status: ${meta.capture_status}.`
-  }
 }
 
 function MatchBanner({ entry, target }: { entry: LogEntry; target: string }) {

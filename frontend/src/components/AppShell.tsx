@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { LogEntry, Mock, ServerInfo, Toast, UpdateInfo } from '../types'
-import type { MockEditorState } from './MockEditorModal'
+import type { MockEditorState } from '../mockDraft'
 import { Header } from './Header'
 import { UpdateBanner } from './UpdateBanner'
 import { Sidebar, CollapsedSidebarRail } from './Sidebar'

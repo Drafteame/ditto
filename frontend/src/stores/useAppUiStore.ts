@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { MockEditorState } from '../components/MockEditorModal'
+import type { MockEditorState } from '../mockDraft'
 import type { UpdateInfo } from '../types'
 
 type MainView = 'requests' | 'sockets' | 'templates' | 'sequences' | 'recordings'
