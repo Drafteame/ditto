@@ -9,8 +9,9 @@ import (
 )
 
 type mocksResponse struct {
-	Mocks []httpmock.Mock `json:"mocks"`
-	Info  Info            `json:"info"`
+	Mocks      []httpmock.Mock `json:"mocks"`
+	LoadErrors []string        `json:"load_errors,omitempty"`
+	Info       Info            `json:"info"`
 }
 
 type disabledDuplicates struct {
@@ -26,7 +27,7 @@ func (a *API) listMocks(w http.ResponseWriter, r *http.Request) {
 			info.Port = p
 		}
 	}
-	writeJSON(w, http.StatusOK, mocksResponse{Mocks: a.Mocks.All(), Info: info})
+	writeJSON(w, http.StatusOK, mocksResponse{Mocks: a.Mocks.All(), LoadErrors: a.Mocks.LoadErrors(), Info: info})
 }
 
 func (a *API) createMock(w http.ResponseWriter, r *http.Request) {
@@ -77,9 +78,9 @@ func (a *API) deleteMock(w http.ResponseWriter, r *http.Request) {
 // toggleMock flips a mock between enabled and disabled.
 func (a *API) toggleMock(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
-	found, disabled := a.Mocks.Toggle(id)
-	if !found {
-		writeError(w, httpmock.ErrNotFound)
+	disabled, err := a.Mocks.Toggle(id)
+	if err != nil {
+		writeError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, disabledDuplicates{disabled})

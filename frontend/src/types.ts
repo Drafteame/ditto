@@ -168,6 +168,8 @@ export interface ServerInfo {
 
 export interface MocksResponse {
   mocks: Mock[]
+  /** Mock files skipped on load, as "file: reason". */
+  load_errors?: string[]
   info: ServerInfo
 }
 

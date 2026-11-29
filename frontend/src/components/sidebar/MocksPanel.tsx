@@ -7,6 +7,7 @@ import { statusClass } from '../../status'
 import { Edit, Sequence, Trash } from '../icons'
 import { useConfirm } from '../ConfirmDialog'
 import { showToast } from '../../stores/useToastStore'
+import { useMockStore } from '../../stores/useMockStore'
 import { errorMessage } from '../../errors'
 
 export function MocksPanel({
@@ -36,6 +37,7 @@ export function MocksPanel({
   )
 
   const confirm = useConfirm()
+  const loadErrors = useMockStore(state => state.loadErrors)
 
   const handleDelete = useCallback(
     async (id: string, mock: Mock) => {
@@ -77,6 +79,16 @@ export function MocksPanel({
           </button>
         </div>
       </div>
+      {loadErrors.length > 0 && (
+        <div role="alert" className="mx-4 mb-2 text-[11.5px] text-warn">
+          {loadErrors.length === 1 ? 'A mock file was skipped' : `${loadErrors.length} mock files were skipped`}:
+          <ul className="mt-1 font-mono text-[11px] break-all">
+            {loadErrors.map(error => (
+              <li key={error}>{error}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="flex-1 overflow-y-auto min-h-0">
         {mocks.length === 0 ? (
           <div className="px-4 py-6 text-center text-[11.5px] text-fg-3">
