@@ -4,6 +4,7 @@ import type { RecordedFrame, RecordingManifest } from '../types'
 import { useRecordingStore } from '../stores/useRecordingStore'
 import { Braces, Refresh, Send } from '../components/icons'
 import { SocketEventInspector } from '../components/SocketEventInspector'
+import { useNow } from '../hooks/useNow'
 import * as api from '../api'
 import { formatLocalTimestamp } from '../time'
 import { showToast } from '../stores/useToastStore'
@@ -31,11 +32,9 @@ export const RecordingsView = memo(function RecordingsView() {
     stopRecording: state.stopRecording,
   })))
 
-  useEffect(() => {
-    loadRecordings()
-  }, [loadRecordings])
-
   const selectedRecording = selectedId ? recordings.find(item => item.id === selectedId) ?? null : null
+  // An active recording's duration keeps counting.
+  const now = useNow(recordings.some(item => !item.stopped_at) ? 1000 : null)
   const totalEvents = useMemo(
     () => recordings.reduce((sum, item) => sum + item.channels.reduce((inner, ch) => inner + ch.events, 0), 0),
     [recordings],
@@ -93,7 +92,7 @@ export const RecordingsView = memo(function RecordingsView() {
               <div className="socket-empty">No recordings yet.</div>
             ) : recordings.map(item => {
               const events = item.channels.reduce((sum, channel) => sum + channel.events, 0)
-              const stopped = item.stopped_at ? new Date(item.stopped_at).getTime() : Date.now()
+              const stopped = item.stopped_at ? new Date(item.stopped_at).getTime() : now
               const duration = Math.max(0, stopped - new Date(item.started_at).getTime())
               const rowClass = selectedId === item.id ? 'recording-row active' : 'recording-row'
               return (
@@ -123,7 +122,7 @@ export const RecordingsView = memo(function RecordingsView() {
                       className="btn small recording-stop"
                       onClick={e => {
                         e.stopPropagation()
-                        handleStop(item.id)
+                        void handleStop(item.id)
                       }}
                     >
                       Stop
@@ -160,15 +159,15 @@ function RecordingDetail({
   const [error, setError] = useState('')
   const [selectedFrame, setSelectedFrame] = useState<RecordedFrame | null>(null)
   const controller = useRef<AbortController | null>(null)
-  const loadPage = useCallback(async (nextOffset: number) => {
-    if (!id || !channel) return
+  const loadPage = useCallback(async (nextOffset: number, pageChannel = channel) => {
+    if (!id || !pageChannel) return
     controller.current?.abort()
     const request = new AbortController()
     controller.current = request
     setLoading(true)
     setError('')
     try {
-      const data = await api.fetchRecordingFrames(id, channel, nextOffset, 100, request.signal)
+      const data = await api.fetchRecordingFrames(id, pageChannel, nextOffset, 100, request.signal)
       if (request.signal.aborted) return
       const page = Array.isArray(data.frames) ? data.frames : []
       setFrames(page)
@@ -181,15 +180,18 @@ function RecordingDetail({
     }
   }, [channel, id])
 
-  useEffect(() => {
+  // The parent keys this component by recording; picking a channel clears
+  // the previous one's frames and loads the first page.
+  function selectChannel(next: string) {
+    setChannel(next)
     setFrames([])
     setOffset(0)
     setSelectedFrame(null)
     setError('')
-    if (!channel) setLoading(false)
-    if (channel) void loadPage(0)
-    return () => controller.current?.abort()
-  }, [id, channel, loadPage])
+    void loadPage(0, next)
+  }
+
+  useEffect(() => () => controller.current?.abort(), [])
 
   if (!manifest) {
     return <section className="recording-detail socket-empty">Select a recording to inspect its manifest.</section>
@@ -202,7 +204,7 @@ function RecordingDetail({
       <div className="panel-label">{manifest.id}</div>
       <div className="recording-channel-list">
         {manifest.channels.map(item => (
-          <button key={item.channel} type="button" className={channel === item.channel ? 'quick-template active' : 'quick-template'} onClick={() => setChannel(item.channel)}>
+          <button key={item.channel} type="button" className={channel === item.channel ? 'quick-template active' : 'quick-template'} onClick={() => selectChannel(item.channel)}>
             <span>{item.channel}</span>
             <small>{item.events} events / {item.dropped} capped / {item.queue_dropped ?? 0} queued</small>
           </button>

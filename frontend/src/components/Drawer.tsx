@@ -57,21 +57,21 @@ function QueryRows({ entry }: { entry: LogEvent }) {
 
 export function Drawer({ entry, width, onResize, onClose, onSaveAsMock }: DrawerProps) {
   const [tab, setTab] = useState<Tab>('overview')
-  const [detail, setDetail] = useState<LogEvent | null>(null)
-  const [detailState, setDetailState] = useState<'loading' | 'ready' | 'expired' | 'error'>('loading')
+  // The detail fetched for an event, tagged with its id: a result for
+  // another event means this one is still loading.
+  const [loaded, setLoaded] = useState<{ id: string } & ({ state: 'ready'; detail: LogEvent } | { state: 'expired' | 'error' }) | null>(null)
+  const current = loaded?.id === entry.id ? loaded : null
+  const detailState = current?.state ?? 'loading'
+  const detail = current?.state === 'ready' ? current.detail : null
   const drawerRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     const controller = new AbortController()
-    setDetail(null)
-    setDetailState('loading')
     api.fetchLogDetail(entry.id, controller.signal).then(value => {
+      if (!controller.signal.aborted) setLoaded({ id: entry.id, state: 'ready', detail: value })
+    }, error => {
       if (controller.signal.aborted) return
-      setDetail(value)
-      setDetailState('ready')
-    }).catch(error => {
-      if (controller.signal.aborted) return
-      setDetailState(error instanceof api.ApiError && error.status === 404 ? 'expired' : 'error')
+      setLoaded({ id: entry.id, state: error instanceof api.ApiError && error.status === 404 ? 'expired' : 'error' })
     })
     return () => controller.abort()
   }, [entry.id])
@@ -149,7 +149,7 @@ export function Drawer({ entry, width, onResize, onClose, onSaveAsMock }: Drawer
       {detailState === 'expired' && <div className="log-detail-state warn">Detailed event data expired or is no longer retained. Showing the live event copy where available.</div>}
       {detailState === 'error' && <div className="log-detail-state warn">Could not load retained event details. Check the connection and select the event again.</div>}
 
-      {shown.type === 'SOCKET' ? <SocketEventInspector entry={shown} /> : <>
+      {shown.type === 'SOCKET' ? <SocketEventInspector key={shown.id} entry={shown} /> : <>
       <div className="tabs">
         {(['overview', 'request', 'response'] as const).map(name => <button type="button" key={name} className={tab === name ? 'active' : ''} onClick={() => setTab(name)}>{name[0].toUpperCase() + name.slice(1)}</button>)}
       </div>
