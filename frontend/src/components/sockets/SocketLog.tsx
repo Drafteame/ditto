@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { openLogEntry } from '../../actions'
 import { useLogStore } from '../../stores/useLogStore'
 import { formatLocalTimestamp } from '../../time'
 import type { LogEntry } from '../../types'
 import { parseDispatchLogBody } from '../../types'
-import { virtualRange } from '../../virtual'
+import { useVirtualList } from '../../hooks/useVirtualList'
 import { Braces } from '../icons'
 
 /** The socket events from the shared log, filterable and virtualised. */
@@ -13,8 +13,6 @@ export function SocketLog() {
   const selectedLogId = useLogStore(state => state.selectedLogId)
   const onSelectLog = openLogEntry
   const [filters, setFilters] = useState({ channel: '', client: '', direction: '', source: '', type: '', errors: false })
-  const [eventScroll, setEventScroll] = useState({ top: 0, height: 300 })
-  const socketListRef = useRef<HTMLDivElement>(null)
 
   const socketEntries = useMemo(() => {
     const filtered = entries.filter(entry => entry.type === 'SOCKET').filter(entry =>
@@ -27,27 +25,12 @@ export function SocketLog() {
     )
     return filtered.reverse()
   }, [entries, filters])
-  const eventRange = virtualRange(eventScroll.top, eventScroll.height, 36, socketEntries.length)
-  const hasSocketEntries = socketEntries.length > 0
-
-  // The list element only exists once there are entries, so measure again
-  // when it appears; otherwise a list that starts empty keeps the default
-  // height and renders blank rows until the first scroll.
-  useEffect(() => {
-    const el = socketListRef.current
-    if (!el) return
-    const measure = () => setEventScroll({ top: el.scrollTop, height: el.clientHeight })
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [hasSocketEntries])
+  const { ref: listRef, range: eventRange, onScroll, scrollToTop } = useVirtualList({ count: socketEntries.length, rowHeight: 36 })
 
   // A new filter shows its results from the top.
   function updateFilters(patch: Partial<typeof filters>) {
     setFilters(current => ({ ...current, ...patch }))
-    if (socketListRef.current) socketListRef.current.scrollTop = 0
-    setEventScroll(current => ({ ...current, top: 0 }))
+    scrollToTop()
   }
   const socketFilterOptions = useMemo(() => ({
     channel: [...new Set(entries.filter(entry => entry.type === 'SOCKET').map(entry => entry.channel || entry.path).filter(Boolean))].sort(),
@@ -72,7 +55,7 @@ export function SocketLog() {
       {socketEntries.length === 0 ? (
         <div className="socket-empty compact">Socket events will stream here through the existing SSE log.</div>
       ) : (
-        <div ref={socketListRef} className="socket-event-list" onScroll={event => setEventScroll({ top: event.currentTarget.scrollTop, height: event.currentTarget.clientHeight })}>
+        <div ref={listRef} className="socket-event-list" onScroll={onScroll}>
           <div aria-hidden="true" style={{ height: eventRange.top }} />
           {socketEntries.slice(eventRange.start, eventRange.end).map(entry => <SocketEventRow key={entry.id} entry={entry} selected={selectedLogId === entry.id} onSelect={() => onSelectLog(entry.id)} />)}
           <div aria-hidden="true" style={{ height: eventRange.bottom }} />
