@@ -426,6 +426,19 @@ func TestSocketOriginPolicy(t *testing.T) {
 	}
 }
 
+func TestAppOriginAllowsNativeClientsFromTheLAN(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/__ditto__/socket", nil)
+	req.Host = "192.168.1.10:8888"
+	req.RemoteAddr = "192.168.1.20:55555"
+	if !AppOriginAllowed(req) {
+		t.Fatal("a LAN client with no Origin was rejected")
+	}
+	req.Header.Set("Origin", "https://evil.example")
+	if AppOriginAllowed(req) {
+		t.Fatal("a cross-site browser origin was allowed")
+	}
+}
+
 func TestSocketHubRejectsForbiddenOriginHandshake(t *testing.T) {
 	hub := NewHub(Config{Bus: eventlog.NewBus(nil)})
 	server := httptest.NewServer(http.HandlerFunc(hub.ServeHTTP))
