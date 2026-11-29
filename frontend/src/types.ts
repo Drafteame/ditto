@@ -63,6 +63,8 @@ export interface LogEvent {
   mock_id?: string
   sequence_step?: number
   sequence_len?: number
+  /** Mocks for the path of a PROXY or MISS request that did not answer it, and why. */
+  near_misses?: { mock_id: string; reason: string }[]
 }
 
 

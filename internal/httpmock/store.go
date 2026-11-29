@@ -200,6 +200,51 @@ func (s *Store) Resolve(r *http.Request, reqBody []byte) *Resolved {
 	}
 }
 
+// NearMiss is a mock for a request's path that did not answer it, and why.
+type NearMiss struct {
+	MockID string
+	Reason string
+}
+
+// maxNearMisses caps how many near misses NearMisses reports.
+const maxNearMisses = 5
+
+// NearMisses explains why the mocks whose path matches r did not answer it:
+// another method, disabled, a failed match condition, or a finished
+// sequence that passes requests through. Call it when Resolve returned nil.
+func (s *Store) NearMisses(r *http.Request, reqBody []byte) []NearMiss {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	var misses []NearMiss
+	for i := range s.mocks {
+		m := &s.mocks[i]
+		if !matchPath(m.Path, r.URL.Path) {
+			continue
+		}
+		var reason string
+		switch {
+		case !strings.EqualFold(m.Method, r.Method):
+			reason = fmt.Sprintf("answers %s, not %s", strings.ToUpper(m.Method), r.Method)
+		case !m.Enabled:
+			reason = "is disabled"
+		default:
+			reason = conditionMismatch(m.Match, r, reqBody)
+			if reason == "" && m.IsSequence() && m.Sequence.OnEnd == "proxy" && m.Sequence.CurrentStep >= len(m.Sequence.Steps) {
+				reason = "finished its sequence and now passes requests through"
+			}
+		}
+		if reason == "" {
+			continue
+		}
+		misses = append(misses, NearMiss{MockID: m.Source, Reason: reason})
+		if len(misses) == maxNearMisses {
+			break
+		}
+	}
+	return misses
+}
+
 // ResetSequence moves the sequence mock id back to its first step. It
 // returns false when there is no such mock or it is not a sequence.
 func (s *Store) ResetSequence(id string) bool {

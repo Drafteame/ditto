@@ -106,5 +106,11 @@
   "target": "Target",
   "mock_id": "MockID",
   "sequence_step": 12,
-  "sequence_len": 11
+  "sequence_len": 11,
+  "near_misses": [
+    {
+      "mock_id": "MockID",
+      "reason": "Reason"
+    }
+  ]
 }

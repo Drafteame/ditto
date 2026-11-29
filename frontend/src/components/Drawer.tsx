@@ -26,6 +26,20 @@ function StatusCell({ status }: { status: number }) {
   return <span className={`st ${statusClass(status)} font-mono text-[12px]`}>{status || '-'}</span>
 }
 
+/** Why the mocks for this path did not answer, each linking to its mock. */
+function NearMisses({ entry }: { entry: LogEvent }) {
+  if (!entry.near_misses?.length) return null
+  return (
+    <ul className="near-misses">
+      {entry.near_misses.map(miss => (
+        <li key={miss.mock_id}>
+          <button type="button" className="link" onClick={() => editMock(miss.mock_id)} title="Open this mock in the editor">{miss.mock_id}</button> {miss.reason}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function MatchBanner({ entry, target }: { entry: LogEvent; target: string }) {
   if (entry.error) {
     return <div className="match-banner miss"><Alert /><div className="flex-1 min-w-0"><div className="title">Request or response error</div><div className="detail">{entry.error}</div></div></div>
@@ -34,7 +48,7 @@ function MatchBanner({ entry, target }: { entry: LogEvent; target: string }) {
     return <div className="match-banner"><Check /><div className="flex-1 min-w-0"><div className="title">Served from a mock</div><div className="detail"><code>{entry.method.toUpperCase()} {entry.path}</code> matched mock {entry.mock_id ? <button type="button" className="link" onClick={() => editMock(entry.mock_id!)} title="Open this mock in the editor">{entry.mock_id}</button> : ''}{entry.sequence_len ? ` · sequence step ${entry.sequence_step}/${entry.sequence_len}` : ''}.</div></div></div>
   }
   if (entry.type === 'PROXY') {
-    return <div className="match-banner proxy"><Globe /><div className="flex-1 min-w-0"><div className="title">Forwarded to target</div><div className="detail">No mock matched — response came from <code>{target || 'target unavailable for this event'}</code></div></div></div>
+    return <div className="match-banner proxy"><Globe /><div className="flex-1 min-w-0"><div className="title">Forwarded to target</div><div className="detail">No mock matched — response came from <code>{target || 'target unavailable for this event'}</code><NearMisses entry={entry} /></div></div></div>
   }
   if (entry.type === 'SOCKET') {
     return <div className="match-banner proxy"><Globe /><div className="flex-1 min-w-0"><div className="title">Socket event</div><div className="detail">Ditto handled <code>{entry.method}</code> for <code>{entry.path}</code>.</div></div></div>
@@ -45,7 +59,7 @@ function MatchBanner({ entry, target }: { entry: LogEvent; target: string }) {
   if (entry.type === 'RECORD') {
     return <div className="match-banner proxy"><Globe /><div className="flex-1 min-w-0"><div className="title">Recording event</div><div className="detail">Ditto logged <code>{entry.method}</code> for recording <code>{entry.path}</code>.</div></div></div>
   }
-  return <div className="match-banner miss"><Alert /><div className="flex-1 min-w-0"><div className="title">No mock, no target</div><div className="detail"><button type="button" className="link" onClick={() => createMockForRequest(entry)}>Create a mock</button> or configure a target URL to handle <code>{entry.path}</code></div></div></div>
+  return <div className="match-banner miss"><Alert /><div className="flex-1 min-w-0"><div className="title">No mock, no target</div><div className="detail"><button type="button" className="link" onClick={() => createMockForRequest(entry)}>Create a mock</button> or configure a target URL to handle <code>{entry.path}</code><NearMisses entry={entry} /></div></div></div>
 }
 
 function QueryRows({ entry }: { entry: LogEvent }) {

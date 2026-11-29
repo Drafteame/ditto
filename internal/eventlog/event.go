@@ -71,6 +71,15 @@ type Event struct {
 	MockID                string              `json:"mock_id,omitempty"`       // Source of the mock that served a MOCK event
 	SequenceStep          int                 `json:"sequence_step,omitempty"` // 1-based; 0 for non-sequence or reset-fallback
 	SequenceLen           int                 `json:"sequence_len,omitempty"`
+	// NearMisses lists mocks for the path of a PROXY or MISS request that
+	// did not answer it, and why.
+	NearMisses []NearMiss `json:"near_misses,omitempty"`
+}
+
+// NearMiss is a mock that almost answered a request.
+type NearMiss struct {
+	MockID string `json:"mock_id"`
+	Reason string `json:"reason"`
 }
 
 // Payload describes a captured payload without requiring consumers

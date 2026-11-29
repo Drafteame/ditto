@@ -389,3 +389,11 @@
 .match-banner .detail .link:hover {
   color: var(--accent-hi);
 }
+.match-banner .near-misses {
+  margin-top: 6px;
+  padding-left: 14px;
+  list-style: disc;
+}
+.match-banner .near-misses li + li {
+  margin-top: 2px;
+}

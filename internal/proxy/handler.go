@@ -128,6 +128,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var nearMisses []eventlog.NearMiss
+	for _, miss := range h.Mocks.NearMisses(r, reqBody) {
+		nearMisses = append(nearMisses, eventlog.NearMiss{MockID: miss.MockID, Reason: miss.Reason})
+	}
+
 	cw := capture.NewWriter(w)
 	served, target := h.Upstream.Serve(cw, r)
 	if served {
@@ -136,7 +141,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		event := requestContext
 		event.Type, event.Method, event.Path, event.Status = "PROXY", r.Method, requestPath, cw.Status()
 		event.DurationMs, event.ResponseBody, event.ResponsePayload = time.Since(start).Milliseconds(), responseBody, responsePayload
-		event.ResponseHeaders, event.Target = cw.Headers(), target
+		event.ResponseHeaders, event.Target, event.NearMisses = cw.Headers(), target, nearMisses
 		if cw.ProxyError() != "" {
 			event.Error = cw.ProxyError()
 		}
@@ -156,7 +161,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	event := requestContext
 	event.Type, event.Method, event.Path, event.Status = "MISS", r.Method, requestPath, http.StatusBadGateway
 	event.DurationMs, event.ResponseBody, event.ResponsePayload = time.Since(start).Milliseconds(), responseBody, responsePayload
-	event.ResponseHeaders = cw.Headers()
+	event.ResponseHeaders, event.NearMisses = cw.Headers(), nearMisses
 	if cw.WriteErr() != nil {
 		event.Error = cw.WriteErr().Error()
 	}
