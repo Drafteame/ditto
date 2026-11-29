@@ -1,8 +1,9 @@
 # Channel Modes
 
 Ditto stores WebSocket behavior per logical channel in
-`channel_modes/state.json`. Modes are consulted only at `dispatchRendered`, as
-described in [ADR 0001](adr/0001-channel-modes-via-dispatch-rendered.md).
+`channel_modes/state.json`. Modes are consulted only when a rendered event is
+dispatched (`socket.Hub.Dispatch`), as described in
+[ADR 0001](adr/0001-channel-modes-via-dispatch-rendered.md).
 
 | Mode | Local dispatch | Live upstream | Recording | Notes |
 |---|---:|---:|---:|---|

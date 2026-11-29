@@ -65,7 +65,18 @@ This only works on emulator images **without** the Play Store (look for "Google 
 **Option B — install as a user CA + opt-in via `network_security_config.xml`:**
 
 1. Install the cert via UI: **Settings → Security → Encryption & credentials → Install a certificate → CA certificate**.
-2. Add a debug-only `network_security_config.xml` to the app you're testing so it trusts user CAs. See the main README for the snippet.
+2. Add a debug-only `network_security_config.xml` to the app you're testing so it trusts user CAs, in `android/app/src/debug/res/xml/` and referenced from the debug `AndroidManifest.xml` as in the [README](../README.md#allowing-http-in-your-app):
+
+   ```xml
+   <?xml version="1.0" encoding="utf-8"?>
+   <network-security-config>
+     <debug-overrides>
+       <trust-anchors>
+         <certificates src="user" />
+       </trust-anchors>
+     </debug-overrides>
+   </network-security-config>
+   ```
 
 ### Android physical device
 

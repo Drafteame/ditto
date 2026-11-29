@@ -7,7 +7,8 @@ Proposed (will commit when M7 starts)
 ## Context
 
 M7 scenarios add HTTP triggers that fire sequences when matching requests arrive.
-The UI already has a tracked `SequencePlayer.Play` runner per sequence ID.
+The UI already has a tracked `SequencePlayer.Play` runner per sequence ID
+(`sequence.Player.Play` since the 2026-11 refactor).
 Concurrent HTTP requests must be able to launch independent snapshots without
 colliding with that UI-owned runner.
 
