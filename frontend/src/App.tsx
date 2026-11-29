@@ -26,6 +26,7 @@ function isInsideWails(): boolean { return new URLSearchParams(window.location.s
 function isMobileDevice(): boolean { return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) }
 
 const views = { requests: RequestsView, sockets: SocketsView, templates: TemplatesView, sequences: SequencesView, recordings: RecordingsView }
+const viewNames = Object.keys(views) as (keyof typeof views)[]
 
 export default function App() {
   const { mock, log, ui, counts } = useAppShellState()
@@ -196,8 +197,6 @@ export default function App() {
     }
   }, [setModalState])
 
-  const View = views[activeView]
-
   return (
     <AppShell
       activeView={activeView}
@@ -238,13 +237,22 @@ export default function App() {
       onToggleSidebar={toggleSidebarOpen}
       showToast={showToast}
     >
-      <View
-        serverInfo={serverInfo}
-        selectedLogId={selectedLogId}
-        onSelectLog={handleSelectLog}
-        onSaveAsMock={handleSaveAsMock}
-        showToast={showToast}
-      />
+      {/* Every view stays mounted and only the active one is shown, so
+          switching tabs keeps drafts, filters and selections. */}
+      {viewNames.map(name => {
+        const View = views[name]
+        return (
+          <div key={name} style={{ display: name === activeView ? 'contents' : 'none' }}>
+            <View
+              serverInfo={serverInfo}
+              selectedLogId={selectedLogId}
+              onSelectLog={handleSelectLog}
+              onSaveAsMock={handleSaveAsMock}
+              showToast={showToast}
+            />
+          </div>
+        )
+      })}
     </AppShell>
   )
 }
