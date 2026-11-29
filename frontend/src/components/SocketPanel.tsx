@@ -12,7 +12,7 @@ import type {
 import { parseDispatchLogBody } from '../types'
 import * as api from '../api'
 import { Braces, Download, Radio, Refresh, Send, X } from './icons'
-import { detectTemplateVariablesInValue, isBuiltinVariable } from './EventTemplatesPanel'
+import { detectTemplateVariablesInValue, isBuiltinVariable } from '../templateVars'
 import { useSocketStore, buildAdapterOptions } from '../stores/useSocketStore'
 import { useChannelModeStore } from '../stores/useChannelModeStore'
 import type { ChannelMode } from '../types'
