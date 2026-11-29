@@ -56,12 +56,8 @@ export const useEventTemplateStore = create<EventTemplateStore>((set) => ({
       throw err
     }
   },
-  dispatchTemplate: async (id, variables = {}, overrides = {}) => {
-    try {
-      return await api.dispatchEventTemplate(id, { variables, ...overrides })
-    } catch (err) {
-      set({ error: (err as Error).message })
-      throw err
-    }
-  },
+  // A failed dispatch is reported by the caller with a toast; it is not a
+  // store error, which would also leave a permanent banner on the panel.
+  dispatchTemplate: (id, variables = {}, overrides = {}) =>
+    api.dispatchEventTemplate(id, { variables, ...overrides }),
 }))
