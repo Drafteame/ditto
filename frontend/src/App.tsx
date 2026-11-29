@@ -13,7 +13,7 @@ import { useSchemaStore } from './stores/useSchemaStore'
 import { useSocketStore } from './stores/useSocketStore'
 import { useChannelModeStore } from './stores/useChannelModeStore'
 import { useRecordingStore } from './stores/useRecordingStore'
-import { createNewMockState, createEditMockState } from './components/MockEditorModal'
+import { createNewMockState, createEditMockState, mockStateFromLogEntry } from './mockDraft'
 import { AppShell } from './components/AppShell'
 import { RequestsView } from './views/RequestsView'
 import { SocketsView } from './views/SocketsView'
@@ -159,27 +159,12 @@ export default function App() {
       showToast(`This event is no longer available: ${(err as Error).message}`, 'warn')
       return
     }
-    const captureStatus = entry.response_payload?.capture_status
-    if (entry.error || ['binary', 'truncated', 'error', 'unavailable', 'not_captured'].includes(captureStatus ?? '')) {
-      showToast('This response cannot be saved as a mock because its body is binary, incomplete, or unavailable.', 'warn')
+    const result = mockStateFromLogEntry(entry)
+    if ('error' in result) {
+      showToast(result.error, 'warn')
       return
     }
-    try {
-      JSON.parse(entry.response_body || '')
-    } catch {
-      showToast('This mock editor only supports JSON response bodies. The captured response was left unchanged.', 'warn')
-      return
-    }
-    const transportHeaders = new Set([
-      'connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization', 'te', 'trailer',
-      'transfer-encoding', 'upgrade', 'content-length', 'content-encoding', 'set-cookie',
-    ])
-    const headers = Object.fromEntries(
-      Object.entries(entry.response_headers ?? {})
-        .filter(([name]) => !transportHeaders.has(name.toLowerCase()))
-        .map(([name, values]) => [name, values.join(', ')]),
-    )
-    setModalState(createNewMockState(entry.method, entry.path, entry.status, entry.response_body, headers))
+    setModalState(result.state)
   }, [setModalState, showToast])
 
   const handleSelectLog = useCallback((id: string | null) => {

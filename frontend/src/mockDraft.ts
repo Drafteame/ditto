@@ -1,0 +1,249 @@
+// Conversion between a Mock and the mock editor's draft, where every field
+// is editable text. Pure functions, so they can be tested without React.
+import type { LogEntry, Mock, ResponseMode, SequenceStep } from './types'
+
+export interface SequenceStepDraft {
+  status: number
+  body: string // JSON as editable text
+  delay: number
+}
+
+export interface MockEditorState {
+  editingId: string | null // null = creating new
+  method: string
+  path: string
+  status: number
+  delay: number
+  body: string
+  responseHeaders: string
+  matchQuery: string
+  matchHeaders: string
+  matchBody: string
+  matchOpen: boolean
+  responseMode: ResponseMode
+  sequenceSteps: SequenceStepDraft[]
+  sequenceOnEnd: 'loop' | 'stay' | 'reset' | 'proxy'
+  sequenceCurrentStep: number
+}
+
+/** The fields of the draft that become the saved mock. */
+export type MockDraft = Pick<MockEditorState,
+  'method' | 'path' | 'status' | 'delay' | 'body' | 'responseHeaders' | 'matchQuery' | 'matchHeaders' | 'matchBody' |
+  'responseMode' | 'sequenceSteps' | 'sequenceOnEnd'>
+
+/** A mock as the API accepts it on create and update. */
+export type MockPayload = Omit<Mock, 'enabled' | 'source'>
+
+export function makeDefaultStep(status: number, body: string): SequenceStepDraft {
+  return { status, body, delay: 0 }
+}
+
+function sequenceStepsFromMock(mock: Mock): SequenceStepDraft[] {
+  const steps = mock.sequence?.steps ?? []
+  return steps.map(s => ({
+    status: s.status || 200,
+    body: jsonToText(s.body),
+    delay: s.delay_ms || 0,
+  }))
+}
+
+function jsonToText(v: unknown): string {
+  try {
+    return JSON.stringify(v, null, 2)
+  } catch {
+    return ''
+  }
+}
+
+export function createNewMockState(
+  method: string,
+  path: string,
+  status: number,
+  responseBody?: string,
+  headers?: Record<string, string>,
+): MockEditorState {
+  let cleanPath = path || ''
+  let queryString = ''
+  const queryIdx = cleanPath.indexOf('?')
+  if (queryIdx >= 0) {
+    queryString = cleanPath.slice(queryIdx + 1)
+    cleanPath = cleanPath.slice(0, queryIdx)
+  }
+
+  let prettyBody: string
+  try {
+    prettyBody = JSON.stringify(JSON.parse(responseBody || '{}'), null, 2)
+  } catch {
+    prettyBody = responseBody || '{}'
+  }
+
+  const matchQuery = queryString
+    ? new URLSearchParams(queryString).toString().split('&').join('\n')
+    : ''
+
+  return {
+    editingId: null,
+    method: method || 'GET',
+    path: cleanPath,
+    status: status || 200,
+    delay: 0,
+    body: prettyBody,
+    responseHeaders: mapToLines(headers, ': '),
+    matchQuery,
+    matchHeaders: '',
+    matchBody: '',
+    matchOpen: !!queryString,
+    responseMode: 'static',
+    sequenceSteps: [],
+    sequenceOnEnd: 'loop',
+    sequenceCurrentStep: 0,
+  }
+}
+
+export function createEditMockState(mock: Mock): MockEditorState {
+  let prettyBody: string
+  try {
+    prettyBody = JSON.stringify(mock.body, null, 2)
+  } catch {
+    prettyBody = JSON.stringify(mock.body)
+  }
+
+  const match = mock.match || {}
+  const pills = getMatchPillCount(match)
+
+  return {
+    editingId: mock.source,
+    method: mock.method,
+    path: mock.path,
+    status: mock.status,
+    delay: mock.delay_ms || 0,
+    body: prettyBody,
+    responseHeaders: mapToLines(mock.headers, ': '),
+    matchQuery: mapToLines(match.query, '='),
+    matchHeaders: mapToLines(match.headers, ': '),
+    matchBody: match.body ? JSON.stringify(match.body, null, 2) : '',
+    matchOpen: pills > 0,
+    responseMode: mock.response_mode === 'sequence' ? 'sequence' : 'static',
+    sequenceSteps: sequenceStepsFromMock(mock),
+    sequenceOnEnd: mock.sequence?.on_end ?? 'loop',
+    sequenceCurrentStep: mock.sequence?.current_step ?? 0,
+  }
+}
+
+// Response headers that describe the captured transport, not the API, and
+// must not be replayed by a mock.
+const TRANSPORT_HEADERS = new Set([
+  'connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization', 'te', 'trailer',
+  'transfer-encoding', 'upgrade', 'content-length', 'content-encoding', 'set-cookie',
+])
+
+/**
+ * Builds a new-mock draft from a logged response, or explains why that
+ * response cannot become a mock.
+ */
+export function mockStateFromLogEntry(entry: LogEntry): { state: MockEditorState } | { error: string } {
+  const captureStatus = entry.response_payload?.capture_status
+  if (entry.error || ['binary', 'truncated', 'error', 'unavailable', 'not_captured'].includes(captureStatus ?? '')) {
+    return { error: 'This response cannot be saved as a mock because its body is binary, incomplete, or unavailable.' }
+  }
+  try {
+    JSON.parse(entry.response_body || '')
+  } catch {
+    return { error: 'This mock editor only supports JSON response bodies. The captured response was left unchanged.' }
+  }
+  const headers = Object.fromEntries(
+    Object.entries(entry.response_headers ?? {})
+      .filter(([name]) => !TRANSPORT_HEADERS.has(name.toLowerCase()))
+      .map(([name, values]) => [name, values.join(', ')]),
+  )
+  return { state: createNewMockState(entry.method, entry.path, entry.status, entry.response_body, headers) }
+}
+
+/** Parses the draft into the mock to save, or returns the first invalid field. */
+export function draftToMock(draft: MockDraft): { mock: MockPayload } | { error: string } {
+  let parsedBody: unknown
+  try {
+    parsedBody = JSON.parse(draft.body)
+  } catch (err) {
+    return { error: `Invalid JSON in response body: ${(err as Error).message}` }
+  }
+
+  const match: NonNullable<Mock['match']> = {}
+  const queryMap = linesToMap(draft.matchQuery, '=')
+  const headersMap = linesToMap(draft.matchHeaders, ':')
+  const responseHeadersMap = linesToMap(draft.responseHeaders, ':')
+
+  if (queryMap) match.query = queryMap
+  if (headersMap) match.headers = headersMap
+  if (draft.matchBody.trim()) {
+    try {
+      match.body = JSON.parse(draft.matchBody)
+    } catch (err) {
+      return { error: `Invalid JSON in match body: ${(err as Error).message}` }
+    }
+  }
+
+  const mock: MockPayload = {
+    method: draft.method,
+    path: draft.path,
+    status: draft.status,
+    body: parsedBody,
+    delay_ms: draft.delay,
+  }
+  if (responseHeadersMap) mock.headers = responseHeadersMap
+  if (Object.keys(match).length > 0) mock.match = match
+
+  // Always persist both static body AND sequence steps when the user has
+  // defined any — response_mode decides which one the backend serves.
+  if (draft.sequenceSteps.length > 0) {
+    const serialized: SequenceStep[] = []
+    for (let i = 0; i < draft.sequenceSteps.length; i++) {
+      const s = draft.sequenceSteps[i]
+      let parsedStepBody: unknown
+      try {
+        parsedStepBody = s.body.trim() ? JSON.parse(s.body) : null
+      } catch (err) {
+        return { error: `Invalid JSON in step ${i + 1}: ${(err as Error).message}` }
+      }
+      serialized.push({
+        status: s.status || 200,
+        body: parsedStepBody,
+        delay_ms: s.delay || 0,
+      })
+    }
+    mock.sequence = { steps: serialized, on_end: draft.sequenceOnEnd }
+  }
+  mock.response_mode = draft.responseMode
+  return { mock }
+}
+
+function mapToLines(obj: Record<string, string> | undefined, separator: string): string {
+  if (!obj) return ''
+  return Object.entries(obj)
+    .map(([k, v]) => `${k}${separator}${v}`)
+    .join('\n')
+}
+
+export function linesToMap(text: string, separator: string): Record<string, string> | null {
+  if (!text?.trim()) return null
+  const result: Record<string, string> = {}
+  for (const line of text.split('\n')) {
+    const trimmed = line.trim()
+    if (!trimmed) continue
+    const sepIdx = trimmed.indexOf(separator)
+    if (sepIdx <= 0) continue
+    const key = trimmed.slice(0, sepIdx).trim()
+    const value = trimmed.slice(sepIdx + separator.length).trim()
+    if (key) result[key] = value
+  }
+  return Object.keys(result).length > 0 ? result : null
+}
+
+function getMatchPillCount(match: Mock['match']): number {
+  if (!match) return 0
+  let count = 0
+  if (match.query) count += Object.keys(match.query).length
+  if (match.headers) count += Object.keys(match.headers).length
+  if (match.body && Object.keys(match.body).length > 0) count++
+  return count
+}

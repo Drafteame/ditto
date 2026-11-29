@@ -1,6 +1,8 @@
 import { Fragment, useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
-import type { Mock, ResponseMode, SequenceStep } from '../types'
+import type { ResponseMode } from '../types'
+import { draftToMock, makeDefaultStep } from '../mockDraft'
+import type { MockEditorState, SequenceStepDraft } from '../mockDraft'
 import * as api from '../api'
 import { useCopy } from '../hooks/useCopy'
 import { useSearch } from '../hooks/useSearch'
@@ -8,51 +10,6 @@ import { statusClass } from '../status'
 import { Alert, Braces, Check, ChevronRight, Copy, Plus, Refresh, Trash, X } from './icons'
 import { SearchBar } from './SearchBar'
 import { useConfirm } from './ConfirmDialog'
-
-export interface SequenceStepDraft {
-  status: number
-  body: string // JSON as editable text
-  delay: number
-}
-
-export interface MockEditorState {
-  editingId: string | null // null = creating new
-  method: string
-  path: string
-  status: number
-  delay: number
-  body: string
-  responseHeaders: string
-  matchQuery: string
-  matchHeaders: string
-  matchBody: string
-  matchOpen: boolean
-  responseMode: ResponseMode
-  sequenceSteps: SequenceStepDraft[]
-  sequenceOnEnd: 'loop' | 'stay' | 'reset' | 'proxy'
-  sequenceCurrentStep: number
-}
-
-function makeDefaultStep(status: number, body: string): SequenceStepDraft {
-  return { status, body, delay: 0 }
-}
-
-function sequenceStepsFromMock(mock: Mock): SequenceStepDraft[] {
-  const steps = mock.sequence?.steps ?? []
-  return steps.map(s => ({
-    status: s.status || 200,
-    body: jsonToText(s.body),
-    delay: s.delay_ms || 0,
-  }))
-}
-
-function jsonToText(v: unknown): string {
-  try {
-    return JSON.stringify(v, null, 2)
-  } catch {
-    return ''
-  }
-}
 
 function truncatePreview(text: string, maxLines = 6): string {
   if (!text) return ''
@@ -66,112 +23,6 @@ interface MockEditorModalProps {
   onClose: () => void
   onSaved: () => void
   showToast: (message: string, kind?: 'warn') => void
-}
-
-export function createNewMockState(
-  method: string,
-  path: string,
-  status: number,
-  responseBody?: string,
-  headers?: Record<string, string>,
-): MockEditorState {
-  let cleanPath = path || ''
-  let queryString = ''
-  const queryIdx = cleanPath.indexOf('?')
-  if (queryIdx >= 0) {
-    queryString = cleanPath.slice(queryIdx + 1)
-    cleanPath = cleanPath.slice(0, queryIdx)
-  }
-
-  let prettyBody: string
-  try {
-    prettyBody = JSON.stringify(JSON.parse(responseBody || '{}'), null, 2)
-  } catch {
-    prettyBody = responseBody || '{}'
-  }
-
-  const matchQuery = queryString
-    ? new URLSearchParams(queryString).toString().split('&').join('\n')
-    : ''
-
-  return {
-    editingId: null,
-    method: method || 'GET',
-    path: cleanPath,
-    status: status || 200,
-    delay: 0,
-    body: prettyBody,
-    responseHeaders: mapToLines(headers, ': '),
-    matchQuery,
-    matchHeaders: '',
-    matchBody: '',
-    matchOpen: !!queryString,
-    responseMode: 'static',
-    sequenceSteps: [],
-    sequenceOnEnd: 'loop',
-    sequenceCurrentStep: 0,
-  }
-}
-
-export function createEditMockState(mock: Mock): MockEditorState {
-  let prettyBody: string
-  try {
-    prettyBody = JSON.stringify(mock.body, null, 2)
-  } catch {
-    prettyBody = JSON.stringify(mock.body)
-  }
-
-  const match = mock.match || {}
-  const pills = getMatchPillCount(match)
-
-  return {
-    editingId: mock.source,
-    method: mock.method,
-    path: mock.path,
-    status: mock.status,
-    delay: mock.delay_ms || 0,
-    body: prettyBody,
-    responseHeaders: mapToLines(mock.headers, ': '),
-    matchQuery: mapToLines(match.query, '='),
-    matchHeaders: mapToLines(match.headers, ': '),
-    matchBody: match.body ? JSON.stringify(match.body, null, 2) : '',
-    matchOpen: pills > 0,
-    responseMode: mock.response_mode === 'sequence' ? 'sequence' : 'static',
-    sequenceSteps: sequenceStepsFromMock(mock),
-    sequenceOnEnd: mock.sequence?.on_end ?? 'loop',
-    sequenceCurrentStep: mock.sequence?.current_step ?? 0,
-  }
-}
-
-function mapToLines(obj: Record<string, string> | undefined, separator: string): string {
-  if (!obj) return ''
-  return Object.entries(obj)
-    .map(([k, v]) => `${k}${separator}${v}`)
-    .join('\n')
-}
-
-function linesToMap(text: string, separator: string): Record<string, string> | null {
-  if (!text?.trim()) return null
-  const result: Record<string, string> = {}
-  for (const line of text.split('\n')) {
-    const trimmed = line.trim()
-    if (!trimmed) continue
-    const sepIdx = trimmed.indexOf(separator)
-    if (sepIdx <= 0) continue
-    const key = trimmed.slice(0, sepIdx).trim()
-    const value = trimmed.slice(sepIdx + separator.length).trim()
-    if (key) result[key] = value
-  }
-  return Object.keys(result).length > 0 ? result : null
-}
-
-function getMatchPillCount(match: Mock['match']): number {
-  if (!match) return 0
-  let count = 0
-  if (match.query) count += Object.keys(match.query).length
-  if (match.headers) count += Object.keys(match.headers).length
-  if (match.body && Object.keys(match.body).length > 0) count++
-  return count
 }
 
 function syncOverlayScroll(
@@ -431,69 +282,18 @@ export function MockEditorModal({
   }, [body, status])
 
   const handleSave = useCallback(async () => {
-    let parsedBody: unknown
-    try {
-      parsedBody = JSON.parse(body)
-    } catch (err) {
-      showToast(`Invalid JSON in response body: ${(err as Error).message}`, 'warn')
+    const parsed = draftToMock({
+      method, path, status, delay, body, responseHeaders, matchQuery, matchHeaders, matchBody,
+      responseMode, sequenceSteps, sequenceOnEnd,
+    })
+    if ('error' in parsed) {
+      showToast(parsed.error, 'warn')
       return
     }
 
-    const match: Record<string, unknown> = {}
-    const queryMap = linesToMap(matchQuery, '=')
-    const headersMap = linesToMap(matchHeaders, ':')
-    const responseHeadersMap = linesToMap(responseHeaders, ':')
-
-    if (queryMap) match.query = queryMap
-    if (headersMap) match.headers = headersMap
-    if (matchBody.trim()) {
-      try {
-        match.body = JSON.parse(matchBody)
-      } catch (err) {
-        showToast(`Invalid JSON in match body: ${(err as Error).message}`, 'warn')
-        return
-      }
-    }
-
-    const mock: Record<string, unknown> = {
-      method,
-      path,
-      status,
-      body: parsedBody,
-      delay_ms: delay,
-    }
-    if (responseHeadersMap) mock.headers = responseHeadersMap
-    if (Object.keys(match).length > 0) mock.match = match
-
-    // Always persist both static body AND sequence steps when the user has
-    // defined any — response_mode decides which one the backend serves.
-    if (sequenceSteps.length > 0) {
-      const serialized: SequenceStep[] = []
-      for (let i = 0; i < sequenceSteps.length; i++) {
-        const s = sequenceSteps[i]
-        let parsedStepBody: unknown
-        try {
-          parsedStepBody = s.body.trim() ? JSON.parse(s.body) : null
-        } catch (err) {
-          showToast(
-            `Invalid JSON in step ${i + 1}: ${(err as Error).message}`,
-            'warn',
-          )
-          return
-        }
-        serialized.push({
-          status: s.status || 200,
-          body: parsedStepBody,
-          delay_ms: s.delay || 0,
-        })
-      }
-      mock.sequence = { steps: serialized, on_end: sequenceOnEnd }
-    }
-    mock.response_mode = responseMode
-
     try {
       const result = await api.saveMock(
-        mock as unknown as Omit<Mock, 'enabled' | 'source'>,
+        parsed.mock,
         initial.editingId,
       )
       if (result.disabled_duplicates?.length) {
