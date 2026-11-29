@@ -105,7 +105,13 @@ func New(cfg Config) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	modeRegistry, err := channelmode.NewRegistry(cfg.Layout.ChannelModesDir, bus)
+	var persistLiveTarget func(string) error
+	if cfg.ConfigStore != nil {
+		persistLiveTarget = cfg.ConfigStore.SetLiveTarget
+	}
+	liveTargets := socket.NewLiveTargets(cfg.LiveTarget, persistLiveTarget)
+	modeRegistry, err := channelmode.NewRegistry(cfg.Layout.ChannelModesDir, bus,
+		func() bool { return liveTargets.Target() != "" })
 	if err != nil {
 		return nil, fmt.Errorf("failed to load channel mode registry: %w", err)
 	}
@@ -132,11 +138,6 @@ func New(cfg Config) (*Server, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to load recorder: %w", err)
 	}
-	var persistLiveTarget func(string) error
-	if cfg.ConfigStore != nil {
-		persistLiveTarget = cfg.ConfigStore.SetLiveTarget
-	}
-	liveTargets := socket.NewLiveTargets(cfg.LiveTarget, persistLiveTarget)
 	socketHub := socket.NewHub(socket.Config{Bus: bus, Modes: modeRegistry, Schemas: schemaRegistry,
 		Adapters: adapters, Recorder: recorder, LiveTargets: liveTargets})
 	// Registered after the hub's own listener to keep the original call order.

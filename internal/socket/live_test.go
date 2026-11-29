@@ -41,7 +41,7 @@ func TestLiveBridgeForwardsBidirectionallyAndSwitchesMode(t *testing.T) {
 	defer upstream.Close()
 
 	bus := eventlog.NewBus(nil)
-	modes, err := channelmode.NewRegistry(t.TempDir(), bus)
+	modes, err := channelmode.NewRegistry(t.TempDir(), bus, nil)
 	if err != nil {
 		t.Fatalf("channelmode.NewRegistry() error = %v", err)
 	}
@@ -118,7 +118,7 @@ func TestLiveBridgeForwardsAuthHeaders(t *testing.T) {
 	defer upstream.Close()
 
 	bus := eventlog.NewBus(nil)
-	modes, err := channelmode.NewRegistry(t.TempDir(), bus)
+	modes, err := channelmode.NewRegistry(t.TempDir(), bus, nil)
 	if err != nil {
 		t.Fatalf("channelmode.NewRegistry() error = %v", err)
 	}

@@ -6,10 +6,10 @@ described in [ADR 0001](adr/0001-channel-modes-via-dispatch-rendered.md).
 
 | Mode | Local dispatch | Live upstream | Recording | Notes |
 |---|---:|---:|---:|---|
-| `mock` | yes | no | no | Default for channels without saved config. |
+| `mock` | yes | no | no | Default for channels without saved config when no Live Target is set. |
 | `live` | no | yes | no | Local sequence/template/manual dispatch is suppressed. |
 | `record` | no | no | yes | Reserves channel recording config without local mock injection. |
-| `mixed` | yes | yes | yes | Live traffic passes through and local injections still use adapters. |
+| `mixed` | yes | yes | yes | Live traffic passes through and local injections still use adapters. Default for channels without saved config when a Live Target is set. |
 
 When local dispatch is suppressed, callers receive a non-fatal dispatch result
 with an error message such as `channel mode live suppressed local dispatch`.
@@ -43,8 +43,8 @@ client to subscribe. Saved channels are persisted in `channel_modes/state.json`
 with their mode and optional `rate_cap_hz`, then shown both in the sidebar and
 in the Sockets view's Channel modes list.
 
-Calling `Get` for an unregistered channel still returns the implicit default
-`mock` mode. Explicitly saving a channel as `mock` keeps it in the registry; use
+Calling `Get` for an unregistered channel returns the implicit default:
+`mixed` when a Live Target is set, `mock` otherwise. Explicitly saving a channel as `mock` keeps it in the registry; use
 the sidebar delete action or `DELETE /__ditto__/api/channel-modes?channel=...`
 to remove it.
 

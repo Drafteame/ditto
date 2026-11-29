@@ -1,6 +1,7 @@
 // Package channelmode stores each socket channel's mode: mock (Ditto
 // dispatches), live (proxied to the upstream), record (proxied and
-// recorded) or mixed (both). Modes persist to a state file and changes are
+// recorded) or mixed (both). A channel without a stored mode is mixed when
+// a live target is set and mock otherwise. Modes persist to a state file and changes are
 // published to the event log and to registered listeners.
 package channelmode
 
@@ -33,11 +34,6 @@ const (
 	Mixed  Mode = "mixed"
 )
 
-// Default is applied to channels that do not yet have an explicit
-// configuration. Mixed lets the dashboard dispatch locally while still
-// forwarding client frames to the live target when one is configured.
-const Default = Mixed
-
 // Config is one channel's stored mode and settings.
 type Config struct {
 	Channel     string    `json:"channel"`
@@ -54,16 +50,18 @@ type state struct {
 // Registry holds the per-channel modes and persists them to a state file.
 // It is safe for concurrent use.
 type Registry struct {
-	mu        sync.RWMutex
-	path      string
-	channels  map[string]Config
-	bus       *eventlog.Bus
-	listeners []func(Config)
+	mu            sync.RWMutex
+	path          string
+	channels      map[string]Config
+	bus           *eventlog.Bus
+	hasLiveTarget func() bool
+	listeners     []func(Config)
 }
 
 // NewRegistry loads the modes stored in dir. bus may be nil, which disables
-// MODE log events.
-func NewRegistry(dir string, bus *eventlog.Bus) (*Registry, error) {
+// MODE log events. hasLiveTarget reports whether a live target is set, which
+// picks the default mode; nil means there never is one.
+func NewRegistry(dir string, bus *eventlog.Bus, hasLiveTarget func() bool) (*Registry, error) {
 	if strings.TrimSpace(dir) == "" {
 		return nil, fmt.Errorf("channel modes dir is required")
 	}
@@ -71,14 +69,25 @@ func NewRegistry(dir string, bus *eventlog.Bus) (*Registry, error) {
 		return nil, err
 	}
 	r := &Registry{
-		path:     filepath.Join(dir, "state.json"),
-		channels: make(map[string]Config),
-		bus:      bus,
+		path:          filepath.Join(dir, "state.json"),
+		channels:      make(map[string]Config),
+		bus:           bus,
+		hasLiveTarget: hasLiveTarget,
 	}
 	if err := r.load(); err != nil {
 		return nil, err
 	}
 	return r, nil
+}
+
+// Default is the mode of a channel without a stored one: mixed when a live
+// target is set, so client frames still reach the real backend, and mock
+// otherwise, so nothing tries to reach a backend that isn't there.
+func (r *Registry) Default() Mode {
+	if r.hasLiveTarget != nil && r.hasLiveTarget() {
+		return Mixed
+	}
+	return Mock
 }
 
 // Get returns channel's config, or the Default mode when none is stored.
@@ -90,7 +99,7 @@ func (r *Registry) Get(channel string) Config {
 	if ok {
 		return cfg
 	}
-	return Config{Channel: channel, Mode: Default}
+	return Config{Channel: channel, Mode: r.Default()}
 }
 
 // Set validates, stores and persists cfg, then notifies listeners.
@@ -120,7 +129,7 @@ func (r *Registry) Set(cfg Config) error {
 		}
 	}
 	if cfg.Mode == "" {
-		cfg.Mode = Default
+		cfg.Mode = r.Default()
 	}
 	r.channels[cfg.Channel] = cfg
 	snapshot := r.snapshotLocked()
@@ -160,7 +169,7 @@ func (r *Registry) Delete(channel string) error {
 	r.mu.Unlock()
 
 	listenerCfg := previous
-	listenerCfg.Mode = Default
+	listenerCfg.Mode = r.Default()
 	listenerCfg.UpdatedAt = now
 	eventCfg := listenerCfg
 

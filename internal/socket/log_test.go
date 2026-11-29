@@ -39,7 +39,7 @@ func TestLiveBridgeLogsQueuedWrittenAndUpstreamFanoutWithCorrelatedIDs(t *testin
 	}))
 	defer upstream.Close()
 	bus := eventlog.NewBus(nil)
-	modes, err := channelmode.NewRegistry(t.TempDir(), bus)
+	modes, err := channelmode.NewRegistry(t.TempDir(), bus, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,7 +151,7 @@ func TestDispatchWithoutSubscribersRetainsEncodedProtobufAndSuppression(t *testi
 		t.Fatalf("decoded payload = %s", detail.DecodedPayload)
 	}
 
-	modes, err := channelmode.NewRegistry(t.TempDir(), bus)
+	modes, err := channelmode.NewRegistry(t.TempDir(), bus, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

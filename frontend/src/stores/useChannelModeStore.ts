@@ -16,6 +16,11 @@ interface ChannelModeStore {
   setLiveTarget: (target: string) => Promise<void>
 }
 
+/** The mode the server gives a channel without a stored one. */
+export function defaultChannelMode(liveTarget: string): ChannelMode {
+  return liveTarget ? 'mixed' : 'mock'
+}
+
 export const useChannelModeStore = create<ChannelModeStore>((set, get) => ({
   modes: {},
   liveTarget: '',
@@ -54,8 +59,8 @@ export const useChannelModeStore = create<ChannelModeStore>((set, get) => ({
       throw err
     }
   },
-  addChannel: async (channel, mode = 'mixed', rateCapHz = 0) => {
-    await get().setMode(channel, mode, rateCapHz)
+  addChannel: async (channel, mode, rateCapHz = 0) => {
+    await get().setMode(channel, mode ?? defaultChannelMode(get().liveTarget), rateCapHz)
   },
   deleteChannel: async (channel) => {
     const previous = get().modes

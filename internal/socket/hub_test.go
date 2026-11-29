@@ -816,7 +816,7 @@ func TestBundledRelayProfileDispatchesRelayEnvelope(t *testing.T) {
 }
 
 func TestHubDispatchSuppressedByMode(t *testing.T) {
-	reg, err := channelmode.NewRegistry(t.TempDir(), nil)
+	reg, err := channelmode.NewRegistry(t.TempDir(), nil, nil)
 	if err != nil {
 		t.Fatalf("channelmode.NewRegistry() error = %v", err)
 	}
@@ -857,7 +857,7 @@ func TestRecordingBurstKeepsAllFramesAndCoalescesLog(t *testing.T) {
 	bus := eventlog.NewBus(nil)
 	events := bus.Subscribe()
 	defer bus.Unsubscribe(events)
-	modes, err := channelmode.NewRegistry(t.TempDir(), bus)
+	modes, err := channelmode.NewRegistry(t.TempDir(), bus, nil)
 	if err != nil {
 		t.Fatalf("channelmode.NewRegistry() error = %v", err)
 	}
@@ -936,7 +936,7 @@ func TestSocketFrameDecodeKeepsWireErrorsSeparateFromTransportErrors(t *testing.
 
 func TestMixedModeLocalDispatchIsRecorded(t *testing.T) {
 	bus := eventlog.NewBus(nil)
-	modes, err := channelmode.NewRegistry(t.TempDir(), bus)
+	modes, err := channelmode.NewRegistry(t.TempDir(), bus, nil)
 	if err != nil {
 		t.Fatalf("channelmode.NewRegistry() error = %v", err)
 	}

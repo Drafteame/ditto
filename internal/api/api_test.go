@@ -71,7 +71,7 @@ func TestSocketAdapterProfilesEndpointListsLoadedProfiles(t *testing.T) {
 }
 
 func TestChannelModeRouteDelete(t *testing.T) {
-	reg, err := channelmode.NewRegistry(t.TempDir(), nil)
+	reg, err := channelmode.NewRegistry(t.TempDir(), nil, nil)
 	if err != nil {
 		t.Fatalf("channelmode.NewRegistry() error = %v", err)
 	}

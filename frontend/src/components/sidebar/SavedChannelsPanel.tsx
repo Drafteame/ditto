@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo } from 'react'
 import type { ChannelMode } from '../../types'
-import { useChannelModeStore } from '../../stores/useChannelModeStore'
+import { defaultChannelMode, useChannelModeStore } from '../../stores/useChannelModeStore'
 import { Check, Plus, X } from '../icons'
 import { useConfirm } from '../ConfirmDialog'
 import { showToast } from '../../stores/useToastStore'
@@ -14,7 +14,9 @@ export function SavedChannelsPanel() {
   const confirm = useConfirm()
   const [adding, setAdding] = useState(false)
   const [channel, setChannel] = useState('')
-  const [mode, setMode] = useState<ChannelMode>('mixed')
+  // null follows the server's default for the current Live Target.
+  const [pickedMode, setMode] = useState<ChannelMode | null>(null)
+  const mode = pickedMode ?? defaultChannelMode(liveTarget)
   const [saving, setSaving] = useState(false)
 
   const savedChannels = useMemo(
@@ -24,7 +26,7 @@ export function SavedChannelsPanel() {
 
   const resetForm = useCallback(() => {
     setChannel('')
-    setMode('mixed')
+    setMode(null)
     setAdding(false)
   }, [])
 
@@ -137,7 +139,7 @@ export function SavedChannelsPanel() {
                 {cfg.channel}
               </span>
               <span className="px-1.5 py-0.5 rounded-sm border border-line text-[10px] uppercase text-fg-2">
-                {cfg.mode || 'mixed'}
+                {cfg.mode || defaultChannelMode(liveTarget)}
               </span>
               <button
                 type="button"

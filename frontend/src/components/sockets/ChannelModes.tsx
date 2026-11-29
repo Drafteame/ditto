@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { useChannelModeStore } from '../../stores/useChannelModeStore'
-import { useMockStore } from '../../stores/useMockStore'
+import { defaultChannelMode, useChannelModeStore } from '../../stores/useChannelModeStore'
 import { showToast } from '../../stores/useToastStore'
 import type { ChannelMode } from '../../types'
 import { errorMessage } from '../../errors'
@@ -9,8 +8,7 @@ import { errorMessage } from '../../errors'
 export function ChannelModes({ channels: visibleChannels }: { channels: string[] }) {
   const channelModes = useChannelModeStore(state => state.modes)
   const setChannelMode = useChannelModeStore(state => state.setMode)
-  const serverLiveTarget = useMockStore(state => state.serverInfo?.live_target)
-  const liveTarget = useChannelModeStore(state => state.liveTarget) || serverLiveTarget || ''
+  const liveTarget = useChannelModeStore(state => state.liveTarget)
 
   return (
     <section className="socket-modes">
@@ -20,7 +18,7 @@ export function ChannelModes({ channels: visibleChannels }: { channels: string[]
       ) : (
         <div className="channel-mode-list">
           {visibleChannels.map(item => {
-            const current = channelModes[item]?.mode ?? 'mixed'
+            const current = channelModes[item]?.mode ?? defaultChannelMode(liveTarget)
             return (
               <div className="channel-mode-row" key={item}>
                 <span title={item}>{item}</span>
