@@ -17,7 +17,6 @@ export function useAppShellState() {
     advanceSequenceCursor: state.advanceSequenceCursor,
   })))
   const log = useLogStore(useShallow(state => ({
-    logEntries: state.logEntries,
     connected: state.connected,
     selectedLogId: state.selectedLogId,
     selectedEntry: state.selectedEntry,
