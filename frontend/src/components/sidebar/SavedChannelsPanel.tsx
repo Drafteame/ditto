@@ -84,7 +84,7 @@ export function SavedChannelsPanel() {
   )
 
   return (
-    <div className="sb-section border-t border-line">
+    <div className="sb-section flex-1 min-h-0 flex flex-col">
       <div className="sb-label">
         <span>
           Channels <span className="count">{savedChannels.length}</span>
@@ -129,7 +129,7 @@ export function SavedChannelsPanel() {
           No saved channels. Add one to mock a channel without a connected client.
         </div>
       ) : (
-        <div className="space-y-1.5 max-h-48 overflow-y-auto">
+        <div className="space-y-1.5 flex-1 min-h-0 overflow-y-auto">
           {savedChannels.map(cfg => (
             <div
               key={cfg.channel}

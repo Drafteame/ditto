@@ -4,9 +4,10 @@ import * as api from '../../api'
 import { describeSequence, worstSequenceStatus } from '../../sequence'
 import { getMatchPills } from '../../mockDraft'
 import { statusClass } from '../../status'
-import { Edit, Sequence, Trash } from '../icons'
+import { Edit, Refresh, Sequence, Trash } from '../icons'
 import { useConfirm } from '../ConfirmDialog'
 import { showToast } from '../../stores/useToastStore'
+import { reloadMocks } from '../../actions'
 import { useMockStore } from '../../stores/useMockStore'
 import { errorMessage } from '../../errors'
 
@@ -74,9 +75,14 @@ export function MocksPanel({
           <span>
             Mocks <span className="count">{mocks.length}</span>
           </span>
-          <button type="button" className="link" onClick={onCreateMock} title="Create new mock">
-            + New
-          </button>
+          <span className="flex items-center gap-2">
+            <button type="button" className="link" onClick={() => void reloadMocks()} aria-label="Reload mocks" data-tip="Reload mock files from disk" data-tip-side="left">
+              <Refresh size={12} />
+            </button>
+            <button type="button" className="link" onClick={onCreateMock} title="Create new mock">
+              + New
+            </button>
+          </span>
         </div>
       </div>
       {loadErrors.length > 0 && (

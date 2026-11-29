@@ -52,7 +52,7 @@ For the desktop app, run `wails build` with the Wails CLI at the version in `go.
 
 ## Connecting your app
 
-Ditto binds to `0.0.0.0`, so any device on the same network can reach it. The dashboard's "Connect your app" panel shows these URLs with your machine's IP filled in.
+Ditto binds to `0.0.0.0`, so any device on the same network can reach it. The dashboard's **Connect** button shows these URLs, HTTP and WebSocket, with your machine's IP filled in, plus a QR code to open the dashboard on a phone.
 
 | Where the app runs | Base URL |
 |---|---|
@@ -126,8 +126,8 @@ When several mocks match a request, the one with the most `match` conditions win
 
 Ditto can also stand in for your app's WebSocket backend. The minimum to start mocking events:
 
-1. **Point your app at Ditto.** Set its WebSocket URL to `ws://localhost:8888/__ditto__/socket` (or `wss://...` if you started Ditto with `--https`). Ditto exposes `/__ditto__/ws` as an alias.
-2. **Open the Sockets tab** in the dashboard. Connected clients and the channels they have subscribed to appear there in real time.
+1. **Point your app at Ditto.** Set its WebSocket URL to `ws://localhost:8888/__ditto__/socket` (or `wss://...` if you started Ditto with `--https`); the dashboard's **Connect** button lists it per platform. Ditto exposes `/__ditto__/ws` as an alias.
+2. **Open Realtime → Sockets** in the dashboard. Connected clients and the channels they have subscribed to appear there in real time.
 3. **Pick a protocol adapter.** Choose a built-in (`raw` for plain JSON, `appsync` for AWS AppSync Events, `relay` for backends that acknowledge the connection on open and key their subscribe acks by channel) or any **adapter profile** loaded from `adapter_profiles/` (e.g. `appsync-draftea` and `relay-draftea` ship as defaults for Draftea-style custom envelopes). Profiles are JSON config files that customise envelope shape and type aliases per backend with no Go code — see the [Adapter profiles section](docs/WEBSOCKET_ARCHITECTURE.md#adapter-profiles) of the architecture doc. A visual editor for profiles is planned (M9 in the roadmap).
 4. **Dispatch an event.** Select a channel the client is subscribed to, write the JSON payload, and click **Dispatch**. The client receives it immediately.
 
@@ -135,7 +135,7 @@ Default adapter profiles are seeded once and then treated as user-owned files. T
 
 That's enough to send arbitrary events to a connected app. The features below are optional layers on top:
 
-- **Protobuf payloads** — upload a `.proto` schema pack from the Sockets tab. Pick a type from the dropdown and edit JSON with schema-aware autocomplete; Ditto serializes to Protobuf at dispatch time. No codegen.
+- **Protobuf payloads** — upload a `.proto` schema pack from Realtime → Sockets. Pick a type from the dropdown and edit JSON with schema-aware autocomplete; Ditto serializes to Protobuf at dispatch time. No codegen.
 - **Reusable events** — save a composed event as a template with `{{vars}}` substitution. See [docs/EVENT_TEMPLATES.md](docs/EVENT_TEMPLATES.md).
 - **Timed sequences** — chain templates into a timeline with delays and play/pause/scrub/speed transport controls. See [docs/EVENT_SEQUENCES.md](docs/EVENT_SEQUENCES.md).
 
@@ -148,9 +148,9 @@ To passthrough or record traffic against a real backend, set the upstream WebSoc
 ./ditto --target https://api.example.com --live-target wss://api.example.com/socket
 ```
 
-The flag also works in headless mode. You can also set it from the dashboard's Live Target field, which saves it for later launches; an explicit flag overrides the saved value for that run (see [Flags](#flags)).
+The flag also works in headless mode. You can also set it from the Live Target field in the dashboard's Realtime sidebar, which saves it for later launches; an explicit flag overrides the saved value for that run (see [Flags](#flags)).
 
-Per-channel modes (`mock`, `live`, `record`, `mixed`) are configured from the Sockets tab. See [docs/CHANNEL_MODES.md](docs/CHANNEL_MODES.md) and [docs/RECORDINGS.md](docs/RECORDINGS.md) for the on-disk recording format.
+Per-channel modes (`mock`, `live`, `record`, `mixed`) are configured from Realtime → Sockets. See [docs/CHANNEL_MODES.md](docs/CHANNEL_MODES.md) and [docs/RECORDINGS.md](docs/RECORDINGS.md) for the on-disk recording format.
 
 Full roadmap and milestone-by-milestone breakdown: see the v1.8 section in [ROADMAP.md](ROADMAP.md). Architecture, filesystem layout, and adapter profile spec: [docs/WEBSOCKET_ARCHITECTURE.md](docs/WEBSOCKET_ARCHITECTURE.md).
 
@@ -189,7 +189,7 @@ Sample JSON log line (trimmed):
 {"id":"log-1","timestamp":"2026-01-02T03:04:05Z","type":"MOCK","method":"GET","path":"/users","status":200,"duration_ms":0,"response_body":"...","mock_id":"get_users.json"}
 ```
 
-`--port`, `--target` and `--live-target` can also be changed from the dashboard, which saves them to `config.json` for later launches. A flag passed explicitly wins over the saved value for that run and is not saved itself.
+`--port` (Settings ⚙), `--target` (HTTP sidebar) and `--live-target` (Realtime sidebar) can also be changed from the dashboard, which saves them to `config.json` for later launches. A flag passed explicitly wins over the saved value for that run and is not saved itself.
 
 ## HTTPS
 

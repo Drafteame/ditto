@@ -39,7 +39,7 @@ the first events up to the threshold are still emitted, then Ditto publishes a
 
 ## Saved Channels
 
-Channels can be registered manually from the sidebar without waiting for a
+Channels can be registered manually from the Realtime sidebar without waiting for a
 client to subscribe. Saved channels are persisted in `channel_modes/state.json`
 with their mode and optional `rate_cap_hz`, then shown both in the sidebar and
 in the Sockets view's Channel modes list.

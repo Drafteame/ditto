@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { LogEvent } from '../types'
-import { mergeLogEvents } from '../logStream'
+import { isHttpEvent, mergeLogEvents, type LogKind } from '../logStream'
 
 interface LogStore {
   connected: boolean
@@ -10,7 +10,8 @@ interface LogStore {
   gapNotice: string | null
   setConnected: (connected: boolean) => void
   appendLogEvents: (events: LogEvent[]) => void
-  clearLog: () => void
+  /** Drops the rows of one kind, or every row when kind is omitted. */
+  clearLog: (kind?: LogKind) => void
   selectLog: (id: string | null) => void
   selectSummary: (entry: LogEvent) => void
   setGapNotice: (notice: string | null) => void
@@ -37,7 +38,11 @@ export const useLogStore = create<LogStore>((set) => ({
     return { logEntries, selectedEntry: selectedUpdate ?? state.selectedEntry }
   }),
 
-  clearLog: () => set({ logEntries: [], selectedLogId: null, selectedEntry: null }),
+  clearLog: (kind) => set(state => {
+    const logEntries = kind ? state.logEntries.filter(entry => (isHttpEvent(entry) ? 'http' : 'socket') !== kind) : []
+    const selectedGone = !logEntries.some(entry => entry.id === state.selectedLogId)
+    return selectedGone ? { logEntries, selectedLogId: null, selectedEntry: null } : { logEntries }
+  }),
 
   selectLog: (selectedLogId) => set((state) => ({
     selectedLogId,

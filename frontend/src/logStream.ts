@@ -30,6 +30,9 @@ export function mergeLogEvents(current: LogEvent[], incoming: LogEvent[], limit:
   return newestFirst.reverse()
 }
 
+/** The two kinds the log keeps apart: HTTP requests and socket events. */
+export type LogKind = 'http' | 'socket'
+
 /** MOCK, PROXY and MISS: the requests the HTTP area lists. */
 export function isHttpEvent(event: LogEvent): boolean {
   return event.type === 'MOCK' || event.type === 'PROXY' || event.type === 'MISS'

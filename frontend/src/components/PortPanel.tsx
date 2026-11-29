@@ -1,17 +1,11 @@
 import { useState, useCallback } from 'react'
-import type { ServerInfo } from '../../types'
-import * as api from '../../api'
-import { ChevronLeft } from '../icons'
-import { showToast } from '../../stores/useToastStore'
-import { errorMessage } from '../../errors'
+import type { ServerInfo } from '../types'
+import * as api from '../api'
+import { showToast } from '../stores/useToastStore'
+import { errorMessage } from '../errors'
 
-export function PortPanel({
-  serverInfo,
-  onCollapse,
-}: {
-  serverInfo: ServerInfo | null
-  onCollapse: () => void
-}) {
+/** Changes the port Ditto listens on and follows the dashboard there. */
+export function PortPanel({ serverInfo }: { serverInfo: ServerInfo | null }) {
   const [portValue, setPortValue] = useState<string | null>(null)
   const [portError, setPortError] = useState('')
   const [suggestions, setSuggestions] = useState<number[]>([])
@@ -60,22 +54,11 @@ export function PortPanel({
   )
 
   return (
-    <div className="sb-section">
-      <div className="sb-label">
-        <span>Port</span>
-        <button
-          type="button"
-          className="sb-collapse-btn max-md:hidden"
-          onClick={onCollapse}
-          data-tip="Collapse sidebar (⌘\)"
-          data-tip-side="left"
-          aria-label="Collapse sidebar"
-        >
-          <ChevronLeft size={14} />
-        </button>
-      </div>
+    <div>
       <div className="field">
         <input
+          id="settings-port"
+          aria-label="Port"
           type="number"
           min={1024}
           max={65535}
@@ -107,4 +90,3 @@ export function PortPanel({
   )
 }
 
-// --- Target Panel ---
