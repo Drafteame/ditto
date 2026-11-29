@@ -115,7 +115,11 @@ export function SocketPanel({
     return filtered.reverse()
   }, [entries, filters])
   const eventRange = virtualRange(eventScroll.top, eventScroll.height, 36, socketEntries.length)
+  const hasSocketEntries = socketEntries.length > 0
 
+  // The list element only exists once there are entries, so measure again
+  // when it appears; otherwise a list that starts empty keeps the default
+  // height and renders blank rows until the first scroll.
   useEffect(() => {
     const el = socketListRef.current
     if (!el) return
@@ -124,7 +128,7 @@ export function SocketPanel({
     const observer = new ResizeObserver(measure)
     observer.observe(el)
     return () => observer.disconnect()
-  }, [])
+  }, [hasSocketEntries])
 
   useEffect(() => {
     if (socketListRef.current) socketListRef.current.scrollTop = 0
