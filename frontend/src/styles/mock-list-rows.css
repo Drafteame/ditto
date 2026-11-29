@@ -1,0 +1,93 @@
+/* =========================================================
+   Mock list rows (flat list)
+   ========================================================= */
+.mock-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  min-height: var(--row-h);
+  border-bottom: 1px solid color-mix(in oklch, var(--line) 60%, transparent);
+  color: var(--fg-1);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: 80ms background;
+  flex-wrap: wrap;
+}
+.mock-row:hover {
+  background: var(--bg-2);
+}
+.mock-row.disabled .mock-path,
+.mock-row.disabled .method {
+  opacity: 0.4;
+}
+.mock-row .mock-path {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg-0);
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mock-row .mock-status {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 5px;
+  border-radius: 3px;
+  letter-spacing: 0.02em;
+  background: color-mix(in oklch, currentColor 14%, transparent);
+}
+.mock-row.disabled .mock-status {
+  opacity: 0.4;
+}
+.mock-row .mock-actions {
+  display: flex;
+  gap: 2px;
+  opacity: 0.6;
+  transition: 80ms opacity;
+}
+.mock-row:hover .mock-actions,
+.mock-row:focus-within .mock-actions {
+  opacity: 1;
+}
+.mock-row .icon-btn {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  color: var(--fg-3);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.mock-row .icon-btn:hover {
+  color: var(--fg-0);
+  background: var(--bg-3);
+}
+.mock-row .icon-btn.danger:hover {
+  color: var(--err);
+  background: color-mix(in oklch, var(--err) 12%, transparent);
+}
+.mock-match-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: 100%;
+  padding-left: 44px;
+}
+.mock-match-pills .pill-q {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: color-mix(in oklch, var(--miss) 14%, transparent);
+  color: var(--miss);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

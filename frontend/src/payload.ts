@@ -1,5 +1,5 @@
 // Formatting of captured request and response payloads for the log views.
-import type { LogPayloadMetadata } from './types'
+import type { DispatchLogBody, LogPayloadMetadata } from './types'
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
@@ -47,5 +47,17 @@ export function captureMessage(meta: LogPayloadMetadata | undefined, label: stri
     case 'unavailable': return `${label} body is unavailable.`
     case 'omitted': return `${label} body was omitted.`
     default: return `${label} capture status: ${meta.capture_status}.`
+  }
+}
+
+/** The JSON summary a socket DISPATCH log entry carries in its body, or null. */
+export function parseDispatchLogBody(raw: string | undefined): DispatchLogBody | null {
+  if (!raw) return null
+  try {
+    const data = JSON.parse(raw) as DispatchLogBody
+    if (typeof data.delivered === 'number') return data
+    return null
+  } catch {
+    return null
   }
 }

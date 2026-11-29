@@ -4,6 +4,7 @@ import { useSchemaStore } from '../../stores/useSchemaStore'
 import { buildAdapterOptions, useSocketStore } from '../../stores/useSocketStore'
 import { showToast } from '../../stores/useToastStore'
 import { Send } from '../icons'
+import { errorMessage } from '../../errors'
 
 const DEFAULT_PAYLOAD = `{
   "type": "example.event",
@@ -44,7 +45,7 @@ export function ManualDispatch({ channel, onChannelChange: setChannel, visibleCh
     try {
       parsed = JSON.parse(payload)
     } catch (err) {
-      setJsonError(`Invalid JSON: ${(err as Error).message}`)
+      setJsonError(`Invalid JSON: ${errorMessage(err)}`)
       return
     }
 
@@ -63,7 +64,7 @@ export function ManualDispatch({ channel, onChannelChange: setChannel, visibleCh
       const detail = result.errors?.[0] ? `: ${result.errors[0]}` : result.dropped?.[0] ? `: dropped ${result.dropped[0]}` : ''
       showToast(`Queued for ${result.delivered} client${result.delivered === 1 ? '' : 's'}${suffix}${detail}`)
     } catch (err) {
-      showToast(`Dispatch failed: ${(err as Error).message}`, 'warn')
+      showToast(`Dispatch failed: ${errorMessage(err)}`, 'warn')
     } finally {
       setDispatching(false)
     }
@@ -85,7 +86,7 @@ export function ManualDispatch({ channel, onChannelChange: setChannel, visibleCh
     try {
       parsed = JSON.parse(payload || '{}')
     } catch (err) {
-      setJsonError(`Invalid JSON: ${(err as Error).message}`)
+      setJsonError(`Invalid JSON: ${errorMessage(err)}`)
       return
     }
     if (parsed === null || Array.isArray(parsed) || typeof parsed !== 'object') {

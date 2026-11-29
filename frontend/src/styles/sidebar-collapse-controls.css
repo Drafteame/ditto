@@ -1,0 +1,120 @@
+/* =========================================================
+   Sidebar collapse controls
+   ========================================================= */
+.sb-collapse-btn {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  color: var(--fg-3);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.sb-collapse-btn:hover {
+  color: var(--fg-0);
+  background: var(--bg-2);
+}
+
+.sidebar-rail {
+  width: 48px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--line);
+  background: var(--bg-1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 0;
+}
+.sidebar-rail button {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  color: var(--fg-2);
+  background: transparent;
+  border: 0;
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition: 120ms all;
+}
+.sidebar-rail button:hover {
+  color: var(--accent);
+  background: var(--bg-2);
+}
+.sidebar-rail button svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Jump to latest */
+.jump-btn {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--accent);
+  color: oklch(18% 0.01 240);
+  border: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  z-index: 10;
+  box-shadow: var(--shadow-md);
+}
+.jump-btn:hover {
+  background: var(--accent-hi);
+}
+
+/* Empty state */
+.empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 40px;
+  color: var(--fg-2);
+  text-align: center;
+}
+.empty .glyph {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  background: var(--bg-2);
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  border: 1px solid var(--line);
+}
+.empty .glyph svg {
+  width: 28px;
+  height: 28px;
+}
+.empty h3 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--fg-0);
+  font-weight: 600;
+}
+.empty p {
+  margin: 0;
+  font-size: 12.5px;
+  max-width: 360px;
+  line-height: 1.5;
+}
+.empty .hint {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--bg-2);
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  color: var(--fg-1);
+}

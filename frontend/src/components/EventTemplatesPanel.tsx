@@ -9,6 +9,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useEventTemplateStore } from '../stores/useEventTemplateStore'
 import { useSchemaStore } from '../stores/useSchemaStore'
 import { Modal } from './Modal'
+import { errorMessage } from '../errors'
 
 const DEFAULT_TEMPLATE_PAYLOAD = `{
   "ticketId": "{{ticketId}}",
@@ -71,7 +72,7 @@ export const EventTemplatesPanel = memo(function EventTemplatesPanel() {
       await onDelete(template.id)
       showToast('Template deleted')
     } catch (err) {
-      showToast(`Delete failed: ${(err as Error).message}`, 'warn')
+      showToast(`Delete failed: ${errorMessage(err)}`, 'warn')
     }
   }
 
@@ -197,7 +198,7 @@ function TemplateEditorModal({
     try {
       payload = JSON.parse(state.payload)
     } catch (err) {
-      setJsonError(`Invalid JSON: ${(err as Error).message}`)
+      setJsonError(`Invalid JSON: ${errorMessage(err)}`)
       return
     }
     const variables = state.variables
@@ -223,7 +224,7 @@ function TemplateEditorModal({
         variables,
       })
     } catch (err) {
-      showToast(`Save failed: ${(err as Error).message}`, 'warn')
+      showToast(`Save failed: ${errorMessage(err)}`, 'warn')
     } finally {
       setSaving(false)
     }

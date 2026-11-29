@@ -4,6 +4,7 @@ import { useChannelModeStore } from '../../stores/useChannelModeStore'
 import { Check, Plus, X } from '../icons'
 import { useConfirm } from '../ConfirmDialog'
 import { showToast } from '../../stores/useToastStore'
+import { errorMessage } from '../../errors'
 
 export function SavedChannelsPanel() {
   const modes = useChannelModeStore(state => state.modes)
@@ -51,7 +52,7 @@ export function SavedChannelsPanel() {
       resetForm()
       showToast('Channel saved')
     } catch (err) {
-      showToast(`Failed to save channel: ${(err as Error).message}`, 'warn')
+      showToast(`Failed to save channel: ${errorMessage(err)}`, 'warn')
     } finally {
       setSaving(false)
     }
@@ -74,7 +75,7 @@ export function SavedChannelsPanel() {
         await deleteChannel(name)
         showToast('Channel deleted')
       } catch (err) {
-        showToast(`Failed to delete channel: ${(err as Error).message}`, 'warn')
+        showToast(`Failed to delete channel: ${errorMessage(err)}`, 'warn')
       }
     },
     [confirm, deleteChannel],

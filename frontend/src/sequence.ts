@@ -1,8 +1,8 @@
-import type { Mock, Sequence } from './types'
+import type { Mock, MockSequence } from './types'
 
 // Given the step just served (1-based), compute the cursor the backend will
 // read on the next call. Mirrors the advance logic in mock.go:MatchAndResolve.
-export function nextCursor(served: number, len: number, onEnd: Sequence['on_end']): number {
+export function nextCursor(served: number, len: number, onEnd: MockSequence['on_end']): number {
   if (len <= 0) return 0
   if (onEnd === 'stay') return Math.min(served, len - 1)
   if (onEnd === 'reset' || onEnd === 'proxy') return served
@@ -17,7 +17,7 @@ export interface SequenceDisplay {
 }
 
 // Describe how to render a sequence's "next call" hint.
-export function describeSequence(sequence: Sequence | undefined): SequenceDisplay | null {
+export function describeSequence(sequence: MockSequence | undefined): SequenceDisplay | null {
   const steps = sequence?.steps ?? []
   if (!sequence || steps.length === 0) return null
   const total = steps.length

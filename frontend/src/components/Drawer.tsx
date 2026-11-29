@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { LogEntry } from '../types'
+import type { LogEvent } from '../types'
 import * as api from '../api'
 import { statusClass } from '../status'
 import { CodeBlock } from './CodeBlock'
@@ -12,11 +12,11 @@ export const DRAWER_MIN_WIDTH = 340
 export const DRAWER_MAX_WIDTH = 720
 
 interface DrawerProps {
-  entry: LogEntry
+  entry: LogEvent
   width: number
   onResize: (next: number) => void
   onClose: () => void
-  onSaveAsMock: (entry: LogEntry) => void
+  onSaveAsMock: (entry: LogEvent) => void
 }
 
 type Tab = 'overview' | 'request' | 'response'
@@ -25,7 +25,7 @@ function StatusCell({ status }: { status: number }) {
   return <span className={`st ${statusClass(status)} font-mono text-[12px]`}>{status || '-'}</span>
 }
 
-function MatchBanner({ entry, target }: { entry: LogEntry; target: string }) {
+function MatchBanner({ entry, target }: { entry: LogEvent; target: string }) {
   if (entry.error) {
     return <div className="match-banner miss"><Alert /><div className="flex-1 min-w-0"><div className="title">Request or response error</div><div className="detail">{entry.error}</div></div></div>
   }
@@ -47,7 +47,7 @@ function MatchBanner({ entry, target }: { entry: LogEntry; target: string }) {
   return <div className="match-banner miss"><Alert /><div className="flex-1 min-w-0"><div className="title">No mock, no target</div><div className="detail">Add a mock or configure a target URL to handle <code>{entry.path}</code></div></div></div>
 }
 
-function QueryRows({ entry }: { entry: LogEntry }) {
+function QueryRows({ entry }: { entry: LogEvent }) {
   let url: URL
   try { url = new URL(entry.url || entry.path, window.location.origin) } catch { return <span className="text-fg-3">No query parameters.</span> }
   const rows = [...url.searchParams.entries()]
@@ -57,51 +57,35 @@ function QueryRows({ entry }: { entry: LogEntry }) {
 
 export function Drawer({ entry, width, onResize, onClose, onSaveAsMock }: DrawerProps) {
   const [tab, setTab] = useState<Tab>('overview')
-  const [detail, setDetail] = useState<LogEntry | null>(null)
-  const [detailState, setDetailState] = useState<'loading' | 'ready' | 'expired' | 'error'>('loading')
+  // The detail fetched for an event, tagged with its id: a result for
+  // another event means this one is still loading.
+  const [loaded, setLoaded] = useState<{ id: string } & ({ state: 'ready'; detail: LogEvent } | { state: 'expired' | 'error' }) | null>(null)
+  const current = loaded?.id === entry.id ? loaded : null
+  const detailState = current?.state ?? 'loading'
+  const detail = current?.state === 'ready' ? current.detail : null
   const drawerRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     const controller = new AbortController()
-    setDetail(null)
-    setDetailState('loading')
     api.fetchLogDetail(entry.id, controller.signal).then(value => {
+      if (!controller.signal.aborted) setLoaded({ id: entry.id, state: 'ready', detail: value })
+    }, error => {
       if (controller.signal.aborted) return
-      setDetail(value)
-      setDetailState('ready')
-    }).catch(error => {
-      if (controller.signal.aborted) return
-      setDetailState(error instanceof api.ApiError && error.status === 404 ? 'expired' : 'error')
+      setLoaded({ id: entry.id, state: error instanceof api.ApiError && error.status === 404 ? 'expired' : 'error' })
     })
     return () => controller.abort()
   }, [entry.id])
 
+  // A non-modal panel: the page beside it stays usable on wide screens, so
+  // focus is not trapped. It moves in when the drawer opens and goes back
+  // when it closes; Escape is the app-wide shortcut.
   useEffect(() => {
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
     drawerRef.current?.focus()
-    const onKeyDown = (event: KeyboardEvent) => {
-      // Escape is handled by the app-wide shortcut, which closes only the
-      // topmost layer.
-      if (event.key === 'Tab' && drawerRef.current) {
-        const focusable = [...drawerRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')]
-        if (!focusable.length) { event.preventDefault(); return }
-        const first = focusable[0]
-        const last = focusable[focusable.length - 1]
-        if (event.shiftKey && (document.activeElement === first || document.activeElement === drawerRef.current)) {
-          event.preventDefault()
-          last.focus()
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault()
-          first.focus()
-        }
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
     return () => {
-      window.removeEventListener('keydown', onKeyDown)
       if (previouslyFocused?.isConnected) previouslyFocused.focus()
     }
-  }, [entry.id])
+  }, [])
 
   const handleDragStart = useCallback((e: React.MouseEvent) => {
     e.preventDefault()
@@ -129,7 +113,7 @@ export function Drawer({ entry, width, onResize, onClose, onSaveAsMock }: Drawer
   const responseNotice = captureMessage(shown.response_payload, 'Response')
 
   return (
-    <aside ref={drawerRef} className="drawer" style={{ width }} role="dialog" aria-modal="true" aria-label={`${shown.type} event details`} tabIndex={-1}>
+    <aside ref={drawerRef} className="drawer" style={{ width }} role="dialog" aria-label={`${shown.type} event details`} tabIndex={-1}>
       <div className="resize-handle left" onMouseDown={handleDragStart} title="Drag to resize" />
       <div className="drawer-head">
         <div className="row">
@@ -149,7 +133,7 @@ export function Drawer({ entry, width, onResize, onClose, onSaveAsMock }: Drawer
       {detailState === 'expired' && <div className="log-detail-state warn">Detailed event data expired or is no longer retained. Showing the live event copy where available.</div>}
       {detailState === 'error' && <div className="log-detail-state warn">Could not load retained event details. Check the connection and select the event again.</div>}
 
-      {shown.type === 'SOCKET' ? <SocketEventInspector entry={shown} /> : <>
+      {shown.type === 'SOCKET' ? <SocketEventInspector key={shown.id} entry={shown} /> : <>
       <div className="tabs">
         {(['overview', 'request', 'response'] as const).map(name => <button type="button" key={name} className={tab === name ? 'active' : ''} onClick={() => setTab(name)}>{name[0].toUpperCase() + name.slice(1)}</button>)}
       </div>

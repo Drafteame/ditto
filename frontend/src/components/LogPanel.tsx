@@ -1,5 +1,5 @@
 import { memo, useState, useEffect, useCallback, useMemo } from 'react'
-import type { LogEntry } from '../types'
+import type { LogEvent } from '../types'
 import { statusClass } from '../status'
 import { Bookmark, Clock } from './icons'
 import { formatLocalTimestamp } from '../time'
@@ -24,7 +24,6 @@ export const LogPanel = memo(function LogPanel() {
   const [search, setSearch] = useState('')
   const [activeFilter, setActiveFilter] = useState<FilterType>('ALL')
   const [autoScroll, setAutoScroll] = useState(true)
-  const [showJump, setShowJump] = useState(false)
 
   const counts = useMemo(() => {
     const c = { ALL: entries.length, MOCK: 0, PROXY: 0, MISS: 0, SOCKET: 0 } as Record<FilterType, number>
@@ -50,12 +49,11 @@ export const LogPanel = memo(function LogPanel() {
   // The header row (36px) sits inside the scroll container.
   const { ref: listRef, range, viewportHeight, onScroll, scrollToTop, scrollToBottom } = useVirtualList({ count: filteredEntries.length, rowHeight: 36, headerHeight: 36 })
 
+  // Scrolled away from the bottom: offer to jump back instead of following.
+  const showJump = !autoScroll && entries.length > 0
+
   useEffect(() => {
-    if (autoScroll) {
-      scrollToBottom()
-    } else if (!autoScroll && entries.length > 0) {
-      setShowJump(true)
-    }
+    if (autoScroll) scrollToBottom()
   }, [latestEntry?.cursor, latestEntry?.id, autoScroll, entries.length, scrollToBottom])
 
   // The tab is hidden with display: none while another tab is shown, so
@@ -68,13 +66,11 @@ export const LogPanel = memo(function LogPanel() {
   const handleScroll = useCallback((el: HTMLDivElement) => {
     const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 50
     setAutoScroll(atBottom)
-    if (atBottom) setShowJump(false)
   }, [])
 
   const jumpToLatest = useCallback(() => {
     scrollToBottom()
     setAutoScroll(true)
-    setShowJump(false)
   }, [scrollToBottom])
 
   const handleRowClick = useCallback(
@@ -192,7 +188,7 @@ function LogRow({
   onClick,
   onSave,
 }: {
-  entry: LogEntry
+  entry: LogEvent
   selected: boolean
   onClick: () => void
   onSave: () => void
@@ -201,7 +197,17 @@ function LogRow({
   const isProxy = entry.type === 'PROXY'
 
   return (
-    <div onClick={onClick} className={`log-row ${selected ? 'selected' : ''}`}>
+    <div
+      role="button"
+      tabIndex={0}
+      aria-pressed={selected}
+      onClick={onClick}
+      onKeyDown={event => {
+        if (event.target !== event.currentTarget) return
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onClick() }
+      }}
+      className={`log-row ${selected ? 'selected' : ''}`}
+    >
       <span className="t" title={entry.timestamp}>{formatLocalTimestamp(entry.timestamp)}</span>
       <span>
         <span className={`tag-type ${entry.type}`}>{entry.type}</span>

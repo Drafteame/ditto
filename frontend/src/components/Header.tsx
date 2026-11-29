@@ -63,6 +63,7 @@ export function Header({
       <div className="flex items-center gap-1.5">
         {showBrowserBtn && (
           <button
+            aria-label="Open in browser"
             type="button"
             onClick={handleOpenBrowser}
             data-tip="Open dashboard in your browser"
@@ -75,6 +76,7 @@ export function Header({
         )}
         {showQRBtn && (
           <button
+            aria-label="Show QR code"
             type="button"
             onClick={onShowQR}
             data-tip="Show QR code to connect your phone"
@@ -86,6 +88,7 @@ export function Header({
           </button>
         )}
         <button
+            aria-label="Reload mocks"
           type="button"
           onClick={onReloadMocks}
           className="btn ghost"
@@ -96,6 +99,7 @@ export function Header({
           <span className="max-md:hidden">Reload</span>
         </button>
         <button
+            aria-label="Clear log"
           type="button"
           onClick={onClearLog}
           className="btn ghost"

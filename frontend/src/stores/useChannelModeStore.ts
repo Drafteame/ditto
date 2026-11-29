@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import * as api from '../api'
 import type { ChannelConfig, ChannelMode } from '../types'
+import { errorMessage } from '../errors'
 
 interface ChannelModeStore {
   modes: Record<string, ChannelConfig>
@@ -29,7 +30,7 @@ export const useChannelModeStore = create<ChannelModeStore>((set, get) => ({
       channels.forEach(config => { modes[config.channel] = config })
       set({ modes, loading: false })
     } catch (err) {
-      set({ loading: false, error: (err as Error).message })
+      set({ loading: false, error: errorMessage(err) })
     }
   },
   setMode: async (channel, mode, rateCapHz = 0) => {
@@ -49,7 +50,7 @@ export const useChannelModeStore = create<ChannelModeStore>((set, get) => ({
         return { modes }
       })
     } catch (err) {
-      set({ modes: previous, error: (err as Error).message })
+      set({ modes: previous, error: errorMessage(err) })
       throw err
     }
   },
@@ -66,7 +67,7 @@ export const useChannelModeStore = create<ChannelModeStore>((set, get) => ({
     try {
       await api.deleteChannelMode(channel)
     } catch (err) {
-      set({ modes: previous, error: (err as Error).message })
+      set({ modes: previous, error: errorMessage(err) })
       throw err
     }
   },
@@ -75,7 +76,7 @@ export const useChannelModeStore = create<ChannelModeStore>((set, get) => ({
       const data = await api.fetchLiveTarget()
       set({ liveTarget: data.live_target || '' })
     } catch (err) {
-      set({ error: (err as Error).message })
+      set({ error: errorMessage(err) })
     }
   },
   setLiveTarget: async (target) => {

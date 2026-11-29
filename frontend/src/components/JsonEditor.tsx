@@ -6,6 +6,7 @@ import { useCopy } from '../hooks/useCopy'
 import { useSearch } from '../hooks/useSearch'
 import { Alert, Braces, Check, Copy } from './icons'
 import { SearchBar } from './SearchBar'
+import { errorMessage } from '../errors'
 
 function syncOverlayScroll(
   textarea: HTMLTextAreaElement | null,
@@ -32,7 +33,7 @@ function scrollMatchInEditableOverlay(
   mirror.scrollLeft = targetLeft
 }
 
-export function JsonEditor({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function JsonEditor({ id, value, onChange }: { id?: string; value: string; onChange: (v: string) => void }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const preRef = useRef<HTMLPreElement>(null)
   const matchRefs = useRef<Array<HTMLSpanElement | null>>([])
@@ -123,7 +124,7 @@ export function JsonEditor({ value, onChange }: { value: string; onChange: (v: s
       JSON.parse(value)
       return { error: null, lineCount: lines }
     } catch (e) {
-      return { error: (e as Error).message, lineCount: lines }
+      return { error: errorMessage(e), lineCount: lines }
     }
   }, [value])
 
@@ -182,6 +183,7 @@ export function JsonEditor({ value, onChange }: { value: string; onChange: (v: s
           {highlightedContent}
         </pre>
         <textarea
+          id={id}
           ref={textareaRef}
           value={value}
           onChange={e => onChange(e.target.value)}

@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import * as api from '../api'
 import type { AdapterProfileSummary, SocketClient } from '../types'
+import { errorMessage } from '../errors'
 
 export interface AdapterOption {
   value: string
@@ -47,7 +48,7 @@ export const useSocketStore = create<SocketStore>((set) => ({
       const data = await api.fetchSocketClients()
       set({ connectedClients: data.clients, loading: false })
     } catch (err) {
-      set({ loading: false, error: (err as Error).message })
+      set({ loading: false, error: errorMessage(err) })
     }
   },
   adapterProfiles: [],
@@ -59,7 +60,7 @@ export const useSocketStore = create<SocketStore>((set) => ({
       const profiles = await api.fetchAdapterProfiles()
       set({ adapterProfiles: profiles ?? [], adapterProfilesLoading: false })
     } catch (err) {
-      set({ adapterProfilesLoading: false, adapterProfilesError: (err as Error).message })
+      set({ adapterProfilesLoading: false, adapterProfilesError: errorMessage(err) })
     }
   },
 }))

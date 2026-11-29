@@ -3,6 +3,7 @@ import { useChannelModeStore } from '../../stores/useChannelModeStore'
 import { useMockStore } from '../../stores/useMockStore'
 import { showToast } from '../../stores/useToastStore'
 import type { ChannelMode } from '../../types'
+import { errorMessage } from '../../errors'
 
 /** Mode (mock, live, record, mixed) and recording rate cap per channel. */
 export function ChannelModes({ channels: visibleChannels }: { channels: string[] }) {
@@ -32,7 +33,7 @@ export function ChannelModes({ channels: visibleChannels }: { channels: string[]
                     try {
                       await setChannelMode(item, next, channelModes[item]?.rate_cap_hz ?? 0)
                     } catch (err) {
-                      showToast(`Mode update failed: ${(err as Error).message}`, 'warn')
+                      showToast(`Mode update failed: ${errorMessage(err)}`, 'warn')
                     }
                   }}
                 >
@@ -76,7 +77,7 @@ function ChannelRateCapInput({
       await onCommit(rate)
     } catch (err) {
       setDraft(String(value))
-      showToast(`Rate cap update failed: ${(err as Error).message}`, 'warn')
+      showToast(`Rate cap update failed: ${errorMessage(err)}`, 'warn')
     }
   }
 

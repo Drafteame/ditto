@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { LogEntry } from '../types'
+import type { LogEvent } from '../types'
 import { useLogStore } from '../stores/useLogStore'
 import * as api from '../api'
 import { CodeBlock } from './CodeBlock'
 import { DownloadCapture } from './PayloadTools'
 import { decodePayloadText, formatBytes } from '../payload'
+import { errorMessage } from '../errors'
 
-type SocketEvent = Pick<LogEntry, 'type' | 'method' | 'path' | 'timestamp'> & Partial<LogEntry>
+type SocketEvent = Pick<LogEvent, 'type' | 'method' | 'path' | 'timestamp'> & Partial<LogEvent>
 type InspectorTab = 'overview' | 'payload' | 'frame' | 'delivery'
 
 function HeaderBlock({ title, headers }: { title: string; headers?: Record<string, string[]> }) {
@@ -18,24 +19,24 @@ export function SocketEventInspector({ entry }: { entry: SocketEvent }) {
   const [tab, setTab] = useState<InspectorTab>('overview')
   const allEntries = useLogStore(state => state.logEntries)
   const selectSummary = useLogStore(state => state.selectSummary)
-  const [related, setRelated] = useState<LogEntry[]>([])
+  const [related, setRelated] = useState<LogEvent[]>([])
   const [relatedOffset, setRelatedOffset] = useState(0)
   const [relatedTotal, setRelatedTotal] = useState(0)
   const [relatedComplete, setRelatedComplete] = useState(true)
-  const [relatedLoading, setRelatedLoading] = useState(false)
-  const [relatedError, setRelatedError] = useState('')
   const hasRelatedQuery = !!entry.dispatch_id || !!(entry.burst_start_cursor && entry.burst_end_cursor)
+  // Callers key this component by event, so state starts fresh per event.
+  const [relatedLoading, setRelatedLoading] = useState(hasRelatedQuery)
+  const [relatedError, setRelatedError] = useState('')
 
-  useEffect(() => {
-    setRelatedOffset(0)
-    setRelated([],)
-  }, [entry.id])
-
-  useEffect(() => {
-    if (!hasRelatedQuery) { setRelated([]); return }
-    const controller = new AbortController()
+  function showRelatedPage(offset: number) {
     setRelatedLoading(true)
     setRelatedError('')
+    setRelatedOffset(offset)
+  }
+
+  useEffect(() => {
+    if (!hasRelatedQuery) return
+    const controller = new AbortController()
     const params = entry.burst_start_cursor && entry.burst_end_cursor ? {
       from: entry.burst_start_cursor,
       to: entry.burst_end_cursor,
@@ -57,7 +58,7 @@ export function SocketEventInspector({ entry }: { entry: SocketEvent }) {
       setRelatedTotal(history.total)
       setRelatedComplete(history.complete)
     }).catch(error => {
-      if (!controller.signal.aborted) setRelatedError((error as Error).message)
+      if (!controller.signal.aborted) setRelatedError(errorMessage(error))
     }).finally(() => {
       if (!controller.signal.aborted) setRelatedLoading(false)
     })
@@ -143,9 +144,9 @@ export function SocketEventInspector({ entry }: { entry: SocketEvent }) {
           {relatedPage.length ? <div className="socket-linked-deliveries">{relatedPage.map(item => <button type="button" key={item.id} onClick={() => selectSummary(item)}><code>{item.client_id || 'client'} · {item.delivery_state || item.method}</code><span>{item.error || item.timestamp}</span></button>)}</div>
             : !relatedLoading && <span className="text-fg-3">No related frame records loaded for this dispatch.</span>}
           {relatedTotal > 100 && <div className="socket-history-pager">
-            <button type="button" className="btn ghost" disabled={relatedLoading || relatedOffset === 0} onClick={() => setRelatedOffset(Math.max(0, relatedOffset - 100))}>Previous</button>
+            <button type="button" className="btn ghost" disabled={relatedLoading || relatedOffset === 0} onClick={() => showRelatedPage(Math.max(0, relatedOffset - 100))}>Previous</button>
             <span>{relatedOffset + 1}–{Math.min(relatedOffset + related.length, relatedTotal)} of {relatedTotal}</span>
-            <button type="button" className="btn ghost" disabled={relatedLoading || relatedOffset + related.length >= relatedTotal} onClick={() => setRelatedOffset(relatedOffset + 100)}>Next</button>
+            <button type="button" className="btn ghost" disabled={relatedLoading || relatedOffset + related.length >= relatedTotal} onClick={() => showRelatedPage(relatedOffset + 100)}>Next</button>
           </div>}
         </section>}
       </div>}

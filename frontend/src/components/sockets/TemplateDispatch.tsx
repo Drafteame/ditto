@@ -4,6 +4,7 @@ import { showToast } from '../../stores/useToastStore'
 import { detectTemplateVariablesInValue, isBuiltinVariable } from '../../templateVars'
 import type { EventTemplate } from '../../types'
 import { Refresh, Send } from '../icons'
+import { errorMessage } from '../../errors'
 
 /** Picks a saved event template, fills its variables and dispatches it. */
 export function TemplateDispatch() {
@@ -68,7 +69,7 @@ export function TemplateDispatch() {
       const suffix = dropped || errors ? `, ${dropped} dropped, ${errors} errors` : ''
       showToast(`Template queued for ${result.delivered} client${result.delivered === 1 ? '' : 's'}${suffix}`)
     } catch (err) {
-      showToast(`Template dispatch failed: ${(err as Error).message}`, 'warn')
+      showToast(`Template dispatch failed: ${errorMessage(err)}`, 'warn')
     } finally {
       setTemplateDispatching(false)
     }

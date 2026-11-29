@@ -3,6 +3,7 @@ import type { ServerInfo } from '../../types'
 import * as api from '../../api'
 import { useChannelModeStore } from '../../stores/useChannelModeStore'
 import { showToast } from '../../stores/useToastStore'
+import { errorMessage } from '../../errors'
 
 export function TargetPanel({
   serverInfo,
@@ -27,7 +28,7 @@ export function TargetPanel({
       onChanged()
       showToast('Target updated')
     } catch (err) {
-      showToast(`Failed to set target: ${(err as Error).message}`, 'warn')
+      showToast(`Failed to set target: ${errorMessage(err)}`, 'warn')
     }
   }, [displayTarget, onChanged])
 
@@ -42,7 +43,7 @@ export function TargetPanel({
       setLiveTargetValue(null)
       showToast('Live Target updated')
     } catch (err) {
-      showToast(`Failed to set Live Target: ${(err as Error).message}`, 'warn')
+      showToast(`Failed to set Live Target: ${errorMessage(err)}`, 'warn')
     }
   }, [displayLiveTarget, setLiveTarget])
 

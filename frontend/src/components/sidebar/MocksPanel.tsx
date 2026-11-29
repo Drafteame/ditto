@@ -7,6 +7,7 @@ import { statusClass } from '../../status'
 import { Edit, Sequence, Trash } from '../icons'
 import { useConfirm } from '../ConfirmDialog'
 import { showToast } from '../../stores/useToastStore'
+import { errorMessage } from '../../errors'
 
 export function MocksPanel({
   mocks,
@@ -28,7 +29,7 @@ export function MocksPanel({
         }
         onMocksChanged()
       } catch (err) {
-        showToast(`Failed to toggle mock: ${(err as Error).message}`, 'warn')
+        showToast(`Failed to toggle mock: ${errorMessage(err)}`, 'warn')
       }
     },
     [onMocksChanged],
@@ -58,7 +59,7 @@ export function MocksPanel({
         showToast('Mock deleted')
       } catch (err) {
         console.error('Failed to delete mock:', err)
-        showToast(`Failed to delete mock: ${(err as Error).message}`, 'warn')
+        showToast(`Failed to delete mock: ${errorMessage(err)}`, 'warn')
       }
     },
     [confirm, onMocksChanged],

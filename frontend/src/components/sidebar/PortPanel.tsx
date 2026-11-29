@@ -3,6 +3,7 @@ import type { ServerInfo } from '../../types'
 import * as api from '../../api'
 import { ChevronLeft } from '../icons'
 import { showToast } from '../../stores/useToastStore'
+import { errorMessage } from '../../errors'
 
 export function PortPanel({
   serverInfo,
@@ -37,7 +38,7 @@ export function PortPanel({
       next.pathname = '/__ditto__/'
       window.location.href = next.toString()
     } catch (err) {
-      setPortError(`Failed to change port: ${(err as Error).message}`)
+      setPortError(`Failed to change port: ${errorMessage(err)}`)
     }
   }, [])
 

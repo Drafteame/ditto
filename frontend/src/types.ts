@@ -33,8 +33,9 @@ export interface LogEvent {
   subscription_id?: string
   channel?: string
   dispatch_id?: string
-  delivery_state?: 'queued' | 'written' | 'dropped' | 'write_error' | 'suppressed' | string
-  frame_kind?: 'text' | 'binary' | 'control' | string
+  // `string & {}` keeps the known values as editor hints; the backend may add more.
+  delivery_state?: 'queued' | 'written' | 'dropped' | 'write_error' | 'suppressed' | (string & {})
+  frame_kind?: 'text' | 'binary' | 'control' | (string & {})
   control_type?: string
   type_name?: string
   alias?: string
@@ -64,7 +65,6 @@ export interface LogEvent {
   sequence_len?: number
 }
 
-export type LogEntry = LogEvent
 
 export interface LogPayloadMetadata {
   size_bytes: number
@@ -120,17 +120,6 @@ export interface DispatchLogBody {
   truncated?: boolean
 }
 
-export function parseDispatchLogBody(raw: string | undefined): DispatchLogBody | null {
-  if (!raw) return null
-  try {
-    const data = JSON.parse(raw) as DispatchLogBody
-    if (typeof data.delivered === 'number') return data
-    return null
-  } catch {
-    return null
-  }
-}
-
 export interface MockMatch {
   query?: Record<string, string>
   headers?: Record<string, string>
@@ -139,15 +128,15 @@ export interface MockMatch {
 
 export type ResponseMode = 'static' | 'sequence'
 
-export interface SequenceStep {
+export interface MockSequenceStep {
   status: number
   headers?: Record<string, string>
   body: unknown
   delay_ms?: number
 }
 
-export interface Sequence {
-  steps: SequenceStep[]
+export interface MockSequence {
+  steps: MockSequenceStep[]
   on_end: 'loop' | 'stay' | 'reset' | 'proxy'
   current_step?: number
 }
@@ -164,7 +153,7 @@ export interface Mock {
   source: string
   match?: MockMatch
   response_mode?: ResponseMode
-  sequence?: Sequence
+  sequence?: MockSequence
 }
 
 export interface ServerInfo {
@@ -266,7 +255,7 @@ export interface EventTemplateDispatchResult extends SocketDispatchResult {
   invalid_casts?: Array<{ name: string; kind: string; value: string }>
 }
 
-export type SequenceOnEnd = 'loop' | 'stay' | 'reset'
+export type EventSequenceOnEnd = 'loop' | 'stay' | 'reset'
 
 export interface EventSequenceStep {
   id: string
@@ -287,7 +276,7 @@ export interface EventSequence {
   description?: string
   steps: EventSequenceStep[]
   vars?: Record<string, unknown>
-  on_end: SequenceOnEnd
+  on_end: EventSequenceOnEnd
   created_at: string
   updated_at: string
 }

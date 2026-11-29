@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import * as api from '../api'
 import type { SchemaPack, SchemaTypeDescriptor } from '../types'
+import { errorMessage } from '../errors'
 
 interface SchemaStore {
   packs: SchemaPack[]
@@ -26,7 +27,7 @@ export const useSchemaStore = create<SchemaStore>((set, get) => ({
       ])
       set({ packs: packs.packs, types: types.types, loading: false })
     } catch (err) {
-      set({ loading: false, error: (err as Error).message })
+      set({ loading: false, error: errorMessage(err) })
     }
   },
   // Mutations reload the list but leave `error` to loads: callers report

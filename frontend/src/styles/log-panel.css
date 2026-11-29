@@ -1,0 +1,339 @@
+/* =========================================================
+   Log panel
+   ========================================================= */
+.log-head {
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-1);
+}
+
+.main-tabs {
+  height: 38px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-1);
+}
+.main-tabs button {
+  height: 26px;
+  border: 0;
+  border-radius: var(--r-sm);
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  color: var(--fg-2);
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 12px;
+}
+.main-tabs button:hover {
+  color: var(--fg-0);
+  background: var(--bg-2);
+}
+.main-tabs button.active {
+  color: var(--fg-0);
+  background: var(--bg-3);
+}
+.main-tabs .c {
+  min-width: 18px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--accent);
+  background: color-mix(in oklch, var(--accent) 14%, transparent);
+}
+.log-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-2);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+/* Segmented filter */
+.seg {
+  display: inline-flex;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 2px;
+  gap: 2px;
+}
+.seg button {
+  height: 24px;
+  padding: 0 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--fg-2);
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+  font-family: inherit;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+}
+.seg button:hover {
+  color: var(--fg-0);
+}
+.seg button.active {
+  background: var(--bg-4);
+  color: var(--fg-0);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+.seg button .c {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  margin-left: 5px;
+  opacity: 0.6;
+}
+
+/* Type-tinted filter buttons */
+.seg-type button.t-MOCK {
+  color: var(--mock);
+}
+.seg-type button.t-MOCK .c {
+  color: var(--mock);
+  opacity: 0.7;
+}
+.seg-type button.t-MOCK:hover {
+  background: color-mix(in oklch, var(--mock) 10%, transparent);
+}
+.seg-type button.t-MOCK.active {
+  background: color-mix(in oklch, var(--mock) 18%, var(--bg-4));
+  color: var(--mock);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--mock) 35%, transparent);
+}
+.seg-type button.t-PROXY {
+  color: var(--proxy);
+}
+.seg-type button.t-PROXY .c {
+  color: var(--proxy);
+  opacity: 0.7;
+}
+.seg-type button.t-PROXY:hover {
+  background: color-mix(in oklch, var(--proxy) 10%, transparent);
+}
+.seg-type button.t-PROXY.active {
+  background: color-mix(in oklch, var(--proxy) 18%, var(--bg-4));
+  color: var(--proxy);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--proxy) 35%, transparent);
+}
+.seg-type button.t-MISS {
+  color: var(--miss);
+}
+.seg-type button.t-MISS .c {
+  color: var(--miss);
+  opacity: 0.7;
+}
+.seg-type button.t-MISS:hover {
+  background: color-mix(in oklch, var(--miss) 10%, transparent);
+}
+.seg-type button.t-MISS.active {
+  background: color-mix(in oklch, var(--miss) 18%, var(--bg-4));
+  color: var(--miss);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--miss) 35%, transparent);
+}
+.seg-type button.t-SOCKET {
+  color: var(--accent);
+}
+.seg-type button.t-SOCKET .c {
+  color: var(--accent);
+  opacity: 0.7;
+}
+.seg-type button.t-SOCKET:hover {
+  background: color-mix(in oklch, var(--accent) 10%, transparent);
+}
+.seg-type button.t-SOCKET.active {
+  background: color-mix(in oklch, var(--accent) 18%, var(--bg-4));
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--accent) 35%, transparent);
+}
+
+.filter-input {
+  flex: 1;
+  max-width: 360px;
+  height: 28px;
+  padding: 0 28px 0 30px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  color: var(--fg-0);
+  font-size: 12px;
+  outline: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238b96a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='11' cy='11' r='8'/><path d='m21 21-4.35-4.35'/></svg>");
+  background-repeat: no-repeat;
+  background-position: 10px center;
+}
+.filter-input:focus {
+  border-color: var(--accent);
+}
+
+/* Log table */
+.log-table {
+  flex: 1;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  min-height: 0;
+}
+.log-row-head,
+.log-row {
+  display: grid;
+  grid-template-columns: 78px 72px 104px 1fr 70px 80px 70px;
+  gap: 12px;
+  padding: 7px 16px;
+  align-items: center;
+  height: 36px;
+  box-sizing: border-box;
+  border-bottom: 1px solid color-mix(in oklch, var(--line) 60%, transparent);
+}
+.log-row-head {
+  position: sticky;
+  top: 0;
+  background: var(--bg-1);
+  color: var(--fg-3);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-family: var(--font-sans);
+  z-index: 2;
+  border-bottom: 1px solid var(--line);
+}
+.log-row {
+  cursor: pointer;
+  transition: 80ms background;
+}
+.log-row:hover {
+  background: var(--bg-2);
+}
+.log-row.selected {
+  background: color-mix(in oklch, var(--accent) 10%, transparent);
+}
+.log-row .t {
+  color: var(--fg-2);
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.log-row .p {
+  color: var(--fg-0);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.log-row .st {
+  text-align: right;
+}
+.log-row .dur {
+  color: var(--fg-2);
+  text-align: right;
+  font-size: 11.5px;
+}
+
+.tag-type {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 3px;
+  min-width: 52px;
+  text-align: center;
+  letter-spacing: 0.04em;
+  font-family: var(--font-mono);
+  display: inline-block;
+  white-space: nowrap;
+}
+.tag-type.MOCK {
+  color: var(--mock);
+  background: color-mix(in oklch, var(--mock) 14%, transparent);
+}
+.tag-type.PROXY {
+  color: var(--proxy);
+  background: color-mix(in oklch, var(--proxy) 14%, transparent);
+}
+.tag-type.MISS {
+  color: var(--miss);
+  background: color-mix(in oklch, var(--miss) 14%, transparent);
+}
+.tag-type.SOCKET {
+  color: var(--accent);
+  background: color-mix(in oklch, var(--accent) 14%, transparent);
+}
+
+.method.CONNECT,
+.method.DISCONNECT,
+.method.SUBSCRIBE,
+.method.UNSUBSCRIBE,
+.method.DISPATCH,
+.method.DISPATCH_BURST {
+  color: var(--accent);
+  background: color-mix(in oklch, var(--accent) 14%, transparent);
+}
+.method.LIVE_CONNECT {
+  color: var(--ok);
+  background: color-mix(in oklch, var(--ok) 14%, transparent);
+}
+.method.LIVE_RECONNECT {
+  color: var(--warn);
+  background: color-mix(in oklch, var(--warn) 14%, transparent);
+}
+.method.DROP,
+.method.ERROR {
+  color: var(--err);
+  background: color-mix(in oklch, var(--err) 14%, transparent);
+}
+
+.status-200,
+.status-201,
+.status-204 {
+  color: var(--ok);
+}
+.status-3 {
+  color: var(--proxy);
+}
+.status-4 {
+  color: var(--warn);
+}
+.status-5 {
+  color: var(--err);
+}
+
+/* Pill variants — tint the .tag-type background by status range */
+.tag-type.status-200,
+.tag-type.status-201,
+.tag-type.status-204 {
+  color: var(--ok);
+  background: color-mix(in oklch, var(--ok) 14%, transparent);
+}
+.tag-type.status-3 {
+  color: var(--proxy);
+  background: color-mix(in oklch, var(--proxy) 14%, transparent);
+}
+.tag-type.status-4 {
+  color: var(--warn);
+  background: color-mix(in oklch, var(--warn) 14%, transparent);
+}
+.tag-type.status-5 {
+  color: var(--err);
+  background: color-mix(in oklch, var(--err) 14%, transparent);
+}
