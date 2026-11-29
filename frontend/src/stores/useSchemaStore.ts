@@ -12,7 +12,7 @@ interface SchemaStore {
   deletePack: (id: string) => Promise<void>
 }
 
-export const useSchemaStore = create<SchemaStore>((set) => ({
+export const useSchemaStore = create<SchemaStore>((set, get) => ({
   packs: [],
   types: [],
   loading: false,
@@ -29,32 +29,14 @@ export const useSchemaStore = create<SchemaStore>((set) => ({
       set({ loading: false, error: (err as Error).message })
     }
   },
+  // Mutations reload the list but leave `error` to loads: callers report
+  // their own failures.
   uploadPack: async (file) => {
-    set({ loading: true, error: '' })
-    try {
-      await api.uploadSchemaPack(file)
-      const [packs, types] = await Promise.all([
-        api.fetchSchemaPacks(),
-        api.fetchSchemaTypes(),
-      ])
-      set({ packs: packs.packs, types: types.types, loading: false })
-    } catch (err) {
-      set({ loading: false, error: (err as Error).message })
-      throw err
-    }
+    await api.uploadSchemaPack(file)
+    await get().loadSchemas()
   },
   deletePack: async (id) => {
-    set({ loading: true, error: '' })
-    try {
-      await api.deleteSchemaPack(id)
-      const [packs, types] = await Promise.all([
-        api.fetchSchemaPacks(),
-        api.fetchSchemaTypes(),
-      ])
-      set({ packs: packs.packs, types: types.types, loading: false })
-    } catch (err) {
-      set({ loading: false, error: (err as Error).message })
-      throw err
-    }
+    await api.deleteSchemaPack(id)
+    await get().loadSchemas()
   },
 }))

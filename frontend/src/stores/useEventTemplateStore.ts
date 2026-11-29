@@ -20,7 +20,7 @@ interface EventTemplateStore {
   ) => Promise<EventTemplateDispatchResult>
 }
 
-export const useEventTemplateStore = create<EventTemplateStore>((set) => ({
+export const useEventTemplateStore = create<EventTemplateStore>((set, get) => ({
   templates: [],
   loading: false,
   error: '',
@@ -33,28 +33,16 @@ export const useEventTemplateStore = create<EventTemplateStore>((set) => ({
       set({ loading: false, error: (err as Error).message })
     }
   },
+  // Mutations reload the list but leave `error` to loads: callers report
+  // their own failures.
   saveTemplate: async (template, id) => {
-    set({ loading: true, error: '' })
-    try {
-      const saved = await api.saveEventTemplate(template, id)
-      const data = await api.fetchEventTemplates()
-      set({ templates: data.templates, loading: false })
-      return saved
-    } catch (err) {
-      set({ loading: false, error: (err as Error).message })
-      throw err
-    }
+    const saved = await api.saveEventTemplate(template, id)
+    await get().loadTemplates()
+    return saved
   },
   deleteTemplate: async (id) => {
-    set({ loading: true, error: '' })
-    try {
-      await api.deleteEventTemplate(id)
-      const data = await api.fetchEventTemplates()
-      set({ templates: data.templates, loading: false })
-    } catch (err) {
-      set({ loading: false, error: (err as Error).message })
-      throw err
-    }
+    await api.deleteEventTemplate(id)
+    await get().loadTemplates()
   },
   // A failed dispatch is reported by the caller with a toast; it is not a
   // store error, which would also leave a permanent banner on the panel.

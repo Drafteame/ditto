@@ -65,25 +65,22 @@ export const useSequenceStore = create<SequenceStore>((set) => ({
       set({ error: (err as Error).message })
     }
   },
+  // Mutations leave `error` to loads: callers report their own failures.
+  // Saving reloads only the sequences; loadSequences would also reset the
+  // player states.
   saveSequence: async (sequence, id) => {
-    set({ loading: true, error: '' })
-    try {
-      const saved = await api.saveSequence(sequence, id)
-      const data = await api.fetchSequences()
-      set({ sequences: data.sequences, loading: false })
-      return saved
-    } catch (err) {
-      set({ loading: false, error: (err as Error).message })
-      throw err
-    }
+    const saved = await api.saveSequence(sequence, id)
+    const data = await api.fetchSequences()
+    set({ sequences: data.sequences })
+    return saved
   },
   deleteSequence: async (id) => {
     const previous = useSequenceStore.getState().sequences
-    set({ sequences: previous.filter(sequence => sequence.id !== id), error: '' })
+    set({ sequences: previous.filter(sequence => sequence.id !== id) })
     try {
       await api.deleteSequence(id)
     } catch (err) {
-      set({ sequences: previous, error: sequenceErrorMessage(err) })
+      set({ sequences: previous })
       throw err
     }
   },

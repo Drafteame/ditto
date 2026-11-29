@@ -24,7 +24,7 @@ function normalizeRecordings(recordings: RecordingManifest[] | null | undefined)
   return Array.isArray(recordings) ? recordings.map(normalizeManifest) : []
 }
 
-export const useRecordingStore = create<RecordingStore>((set) => ({
+export const useRecordingStore = create<RecordingStore>((set, get) => ({
   recordings: [],
   activeId: '',
   loading: false,
@@ -39,21 +39,14 @@ export const useRecordingStore = create<RecordingStore>((set) => ({
       set({ loading: false, error: (err as Error).message })
     }
   },
+  // Mutations reload the list but leave `error` to loads: callers report
+  // their own failures.
   startRecording: async (name, description = '') => {
-    set({ loading: true, error: '' })
-    try {
-      await api.startRecording({ name, description })
-      const data = await api.fetchRecordings()
-      set({ recordings: normalizeRecordings(data.recordings), activeId: data.active_id || '', loading: false })
-    } catch (err) {
-      set({ loading: false, error: (err as Error).message })
-      throw err
-    }
+    await api.startRecording({ name, description })
+    await get().loadRecordings()
   },
   stopRecording: async (id) => {
     await api.stopRecording(id)
-    const data = await api.fetchRecordings()
-    const recordings = normalizeRecordings(data.recordings)
-    set({ recordings, activeId: data.active_id || '' })
+    await get().loadRecordings()
   },
 }))
