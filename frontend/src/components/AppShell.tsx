@@ -84,6 +84,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {ui.modalState && (
         <MockEditorModal
+          key={ui.modalState.editingId ?? 'new'}
           state={ui.modalState}
           onClose={() => ui.setModalState(null)}
           onSaved={loadMocks}
