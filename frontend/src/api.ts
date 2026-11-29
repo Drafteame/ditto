@@ -99,6 +99,11 @@ export async function fetchLogDetail(id: string, signal?: AbortSignal): Promise<
   }
 }
 
+/** Forgets the server's retained log, so a reload starts empty too. */
+export function clearLogs(): Promise<void> {
+  return request('/logs', { method: 'DELETE' })
+}
+
 export function fetchLogHistory(params: {
   since?: string
   from?: string

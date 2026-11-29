@@ -58,6 +58,14 @@ export async function reloadMocks() {
   }
 }
 
+/** Clears the request log here and on the server, so it stays clear after a reload. */
+export function clearLog() {
+  useLogStore.getState().clearLog()
+  api.clearLogs().catch((err: unknown) => {
+    showToast(`Failed to clear the server log: ${errorMessage(err)}`, 'warn')
+  })
+}
+
 /** Closes the event drawer. Modals close themselves on Escape first. */
 export function closeDrawer() {
   useLogStore.getState().selectLog(null)

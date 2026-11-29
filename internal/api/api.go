@@ -98,6 +98,7 @@ func (a *API) routes() *http.ServeMux {
 	const p = "/__ditto__/api"
 
 	mux.HandleFunc("GET "+p+"/logs", a.listLogs)
+	mux.HandleFunc("DELETE "+p+"/logs", a.clearLogs)
 	mux.HandleFunc("GET "+p+"/logs/history", a.logHistory)
 	mux.HandleFunc("GET "+p+"/logs/{id}", a.getLog)
 

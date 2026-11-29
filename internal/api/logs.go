@@ -30,7 +30,9 @@ func (a *API) streamLogs(w http.ResponseWriter, r *http.Request) {
 	defer a.Bus.Unsubscribe(ch)
 	w.WriteHeader(http.StatusOK)
 	flusher.Flush()
-	if gap != nil {
+	// A client without a cursor has missed nothing; older events that are
+	// no longer retained are not a gap for it.
+	if gap != nil && since != "" {
 		marker := eventlog.Event{Type: "GAP", Method: "GAP", StreamGap: true, GapReason: gap.Reason,
 			GapFromCursor: gap.From, GapToCursor: gap.To}
 		if writeSSELogEvent(w, flusher, marker) != nil {
@@ -58,6 +60,13 @@ func (a *API) streamLogs(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+}
+
+// clearLogs forgets the retained events, so a reload or a new window starts
+// with an empty log.
+func (a *API) clearLogs(w http.ResponseWriter, r *http.Request) {
+	a.Bus.Clear()
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func writeSSELogEvent(w http.ResponseWriter, flusher http.Flusher, event eventlog.Event) error {

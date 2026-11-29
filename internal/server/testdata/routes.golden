@@ -187,8 +187,8 @@ POST   /__ditto__/api/logs                              lan-cross 403 "origin no
 PUT    /__ditto__/api/logs                              loopback  405 "Method Not Allowed"
 PUT    /__ditto__/api/logs                              local-dev 405 "Method Not Allowed"
 PUT    /__ditto__/api/logs                              lan-cross 403 "origin not allowed"
-DELETE /__ditto__/api/logs                              loopback  405 "Method Not Allowed"
-DELETE /__ditto__/api/logs                              local-dev 405 "Method Not Allowed"
+DELETE /__ditto__/api/logs                              loopback  204
+DELETE /__ditto__/api/logs                              local-dev 204
 DELETE /__ditto__/api/logs                              lan-cross 403 "origin not allowed"
 PATCH  /__ditto__/api/logs                              loopback  405 "Method Not Allowed"
 PATCH  /__ditto__/api/logs                              local-dev 405 "Method Not Allowed"
