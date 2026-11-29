@@ -501,7 +501,7 @@ function MocksPanel({
         }
         onMocksChanged()
       } catch (err) {
-        console.error('Failed to toggle mock:', err)
+        showToast(`Failed to toggle mock: ${(err as Error).message}`, 'warn')
       }
     },
     [onMocksChanged, showToast],

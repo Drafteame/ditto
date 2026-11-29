@@ -149,8 +149,12 @@ export default function App() {
   })
 
   const handleReloadMocks = useCallback(async () => {
-    await reloadMocks()
-  }, [reloadMocks])
+    try {
+      await reloadMocks()
+    } catch (err) {
+      showToast(`Failed to reload mocks: ${(err as Error).message}`, 'warn')
+    }
+  }, [reloadMocks, showToast])
 
   const handleClearLog = useCallback(() => {
     clearLog()

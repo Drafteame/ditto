@@ -71,7 +71,7 @@ export function Drawer({ entry, width, onResize, onClose, onSaveAsMock }: Drawer
       setDetailState('ready')
     }).catch(error => {
       if (controller.signal.aborted) return
-      setDetailState(error instanceof Error && error.message.includes('expired') ? 'expired' : 'error')
+      setDetailState(error instanceof api.ApiError && error.status === 404 ? 'expired' : 'error')
     })
     return () => controller.abort()
   }, [entry.id])
