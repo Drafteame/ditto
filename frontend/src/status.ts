@@ -6,7 +6,3 @@ export function statusClass(status: number): string {
   if (status >= 300) return 'status-3'
   return 'status-200'
 }
-
-export function isErrorStatus(status: number): boolean {
-  return status >= 400
-}

@@ -301,15 +301,6 @@ export async function fetchEventTemplates(): Promise<EventTemplatesResponse> {
   return res.json()
 }
 
-export async function fetchEventTemplate(id: string): Promise<EventTemplate> {
-  const res = await fetch(`${API_BASE}/event-templates/${encodeURIComponent(id)}`)
-  if (!res.ok) {
-    const text = await res.text().catch(() => '')
-    throw new Error(text || `HTTP ${res.status}`)
-  }
-  return res.json()
-}
-
 export async function saveEventTemplate(template: Partial<EventTemplate>, id?: string): Promise<EventTemplate> {
   const url = id
     ? `${API_BASE}/event-templates/${encodeURIComponent(id)}`
@@ -367,15 +358,6 @@ export async function dispatchEventTemplate(
 
 export async function fetchSequences(): Promise<EventSequencesResponse> {
   const res = await fetch(`${API_BASE}/sequences`)
-  if (!res.ok) {
-    const text = await res.text().catch(() => '')
-    throw new Error(text || `HTTP ${res.status}`)
-  }
-  return res.json()
-}
-
-export async function fetchSequence(id: string): Promise<EventSequence> {
-  const res = await fetch(`${API_BASE}/sequences/${encodeURIComponent(id)}`)
   if (!res.ok) {
     const text = await res.text().catch(() => '')
     throw new Error(text || `HTTP ${res.status}`)

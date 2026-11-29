@@ -142,7 +142,6 @@ export function AppShell({
         {selectedEntry && (
           <Drawer
             entry={selectedEntry}
-            serverInfo={serverInfo}
             width={drawerWidth}
             onResize={onResizeDrawer}
             onClose={onCloseDrawer}

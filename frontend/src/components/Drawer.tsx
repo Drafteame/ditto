@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { LogEntry, LogPayloadMetadata, ServerInfo } from '../types'
+import type { LogEntry, LogPayloadMetadata } from '../types'
 import * as api from '../api'
 import { statusClass } from '../status'
 import { CodeBlock } from './CodeBlock'
@@ -12,7 +12,6 @@ export const DRAWER_MAX_WIDTH = 720
 
 interface DrawerProps {
   entry: LogEntry
-  serverInfo: ServerInfo | null
   width: number
   onResize: (next: number) => void
   onClose: () => void
