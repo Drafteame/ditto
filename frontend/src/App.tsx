@@ -9,6 +9,7 @@ import * as api from './api'
 import { useEventTemplateStore } from './stores/useEventTemplateStore'
 import { useSequenceStore } from './stores/useSequenceStore'
 import { useLogStore } from './stores/useLogStore'
+import { useAppUiStore } from './stores/useAppUiStore'
 import { useSchemaStore } from './stores/useSchemaStore'
 import { useSocketStore } from './stores/useSocketStore'
 import { useChannelModeStore } from './stores/useChannelModeStore'
@@ -133,10 +134,13 @@ export default function App() {
   }, [])
 
   useAppShortcuts({
+    // Escape closes the topmost layer only: the mock editor, then the QR
+    // code, then the event drawer.
     onEscape: useCallback(() => {
-      setModalState(null)
-      setQrOpen(false)
-      selectLog(null)
+      const ui = useAppUiStore.getState()
+      if (ui.modalState) setModalState(null)
+      else if (ui.qrOpen) setQrOpen(false)
+      else selectLog(null)
     }, [selectLog, setModalState, setQrOpen]),
     onToggleSidebar: toggleSidebarOpen,
     onToggleSidebarCollapsed: toggleSidebarCollapsed,

@@ -54,7 +54,6 @@ export function Drawer({ entry, width, onResize, onClose, onSaveAsMock }: Drawer
   const [detail, setDetail] = useState<LogEntry | null>(null)
   const [detailState, setDetailState] = useState<'loading' | 'ready' | 'expired' | 'error'>('loading')
   const drawerRef = useRef<HTMLElement>(null)
-  const closeRef = useRef(onClose)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -71,15 +70,13 @@ export function Drawer({ entry, width, onResize, onClose, onSaveAsMock }: Drawer
     return () => controller.abort()
   }, [entry.id])
 
-  useEffect(() => { closeRef.current = onClose }, [onClose])
-
   useEffect(() => {
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
     drawerRef.current?.focus()
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        closeRef.current()
-      } else if (event.key === 'Tab' && drawerRef.current) {
+      // Escape is handled by the app-wide shortcut, which closes only the
+      // topmost layer.
+      if (event.key === 'Tab' && drawerRef.current) {
         const focusable = [...drawerRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')]
         if (!focusable.length) { event.preventDefault(); return }
         const first = focusable[0]
