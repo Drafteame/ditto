@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import type { MockEditorState } from '../mockDraft'
 import type { UpdateInfo } from '../types'
 
-type MainView = 'requests' | 'sockets' | 'templates' | 'sequences' | 'recordings'
+export type MainView = 'requests' | 'sockets' | 'templates' | 'sequences' | 'recordings'
 
 interface AppUiStore {
   activeView: MainView

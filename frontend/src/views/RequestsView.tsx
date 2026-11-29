@@ -1,30 +1,21 @@
 import { memo } from 'react'
-import type { LogEntry, ServerInfo } from '../types'
+import { openLogEntry, saveLogEntryAsMock } from '../actions'
 import { useLogStore } from '../stores/useLogStore'
+import { useMockStore } from '../stores/useMockStore'
 import { LogPanel } from '../components/LogPanel'
 
-interface RequestsViewProps {
-  serverInfo: ServerInfo | null
-  selectedLogId: string | null
-  onSelectLog: (id: string | null) => void
-  onSaveAsMock: (entry: LogEntry) => void
-}
-
-export const RequestsView = memo(function RequestsView({
-  serverInfo,
-  selectedLogId,
-  onSelectLog,
-  onSaveAsMock,
-}: RequestsViewProps) {
+export const RequestsView = memo(function RequestsView() {
   const logEntries = useLogStore(state => state.logEntries)
+  const selectedLogId = useLogStore(state => state.selectedLogId)
+  const serverInfo = useMockStore(state => state.serverInfo)
 
   return (
     <LogPanel
       entries={logEntries}
       serverInfo={serverInfo}
       selectedId={selectedLogId}
-      onSelect={onSelectLog}
-      onSaveAsMock={onSaveAsMock}
+      onSelect={openLogEntry}
+      onSaveAsMock={saveLogEntryAsMock}
     />
   )
 })

@@ -1,25 +1,17 @@
 import { memo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import type { LogEntry, ServerInfo } from '../types'
+import { openLogEntry } from '../actions'
+import { useMockStore } from '../stores/useMockStore'
 import { useEventTemplateStore } from '../stores/useEventTemplateStore'
 import { useLogStore } from '../stores/useLogStore'
 import { useSchemaStore } from '../stores/useSchemaStore'
 import { useSocketStore } from '../stores/useSocketStore'
 import { SocketPanel } from '../components/SocketPanel'
 
-interface SocketsViewProps {
-  serverInfo: ServerInfo | null
-  selectedLogId: string | null
-  onSelectLog: (id: string | null) => void
-  onSaveAsMock: (entry: LogEntry) => void
-}
-
-export const SocketsView = memo(function SocketsView({
-  serverInfo,
-  selectedLogId,
-  onSelectLog,
-}: SocketsViewProps) {
+export const SocketsView = memo(function SocketsView() {
   const logEntries = useLogStore(state => state.logEntries)
+  const selectedLogId = useLogStore(state => state.selectedLogId)
+  const serverInfo = useMockStore(state => state.serverInfo)
   const {
     connectedClients,
     socketClientsLoading,
@@ -68,7 +60,7 @@ export const SocketsView = memo(function SocketsView({
       entries={logEntries}
       serverInfo={serverInfo}
       selectedLogId={selectedLogId}
-      onSelectLog={onSelectLog}
+      onSelectLog={openLogEntry}
       schemaPacks={schemaPacks}
       schemaTypes={schemaTypes}
       schemasLoading={schemasLoading}
