@@ -46,7 +46,11 @@ export function createMock() {
 
 export function editMock(id: string) {
   const mock = useMockStore.getState().mocks.find(m => m.source === id)
-  if (mock) useAppUiStore.getState().setModalState(createEditMockState(mock))
+  if (!mock) {
+    showToast(`Mock ${id} no longer exists`, 'warn')
+    return
+  }
+  useAppUiStore.getState().setModalState(createEditMockState(mock))
 }
 
 /** Re-reads the mock files from disk. */

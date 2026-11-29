@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { LogEvent } from '../types'
 import * as api from '../api'
+import { editMock } from '../actions'
 import { statusClass } from '../status'
 import { CodeBlock } from './CodeBlock'
-import { Alert, Bookmark, Check, Globe, X } from './icons'
+import { Alert, Bookmark, Check, Edit, Globe, X } from './icons'
 import { SocketEventInspector } from './SocketEventInspector'
 import { DownloadCapture } from './PayloadTools'
 import { captureMessage, formatBytes, formatHeaders, prettyJson } from '../payload'
@@ -30,7 +31,7 @@ function MatchBanner({ entry, target }: { entry: LogEvent; target: string }) {
     return <div className="match-banner miss"><Alert /><div className="flex-1 min-w-0"><div className="title">Request or response error</div><div className="detail">{entry.error}</div></div></div>
   }
   if (entry.type === 'MOCK') {
-    return <div className="match-banner"><Check /><div className="flex-1 min-w-0"><div className="title">Served from a mock</div><div className="detail"><code>{entry.method.toUpperCase()} {entry.path}</code> matched mock {entry.mock_id ?? ''}{entry.sequence_len ? ` · sequence step ${entry.sequence_step}/${entry.sequence_len}` : ''}.</div></div></div>
+    return <div className="match-banner"><Check /><div className="flex-1 min-w-0"><div className="title">Served from a mock</div><div className="detail"><code>{entry.method.toUpperCase()} {entry.path}</code> matched mock {entry.mock_id ? <button type="button" className="link" onClick={() => editMock(entry.mock_id!)} title="Open this mock in the editor">{entry.mock_id}</button> : ''}{entry.sequence_len ? ` · sequence step ${entry.sequence_step}/${entry.sequence_len}` : ''}.</div></div></div>
   }
   if (entry.type === 'PROXY') {
     return <div className="match-banner proxy"><Globe /><div className="flex-1 min-w-0"><div className="title">Forwarded to target</div><div className="detail">No mock matched — response came from <code>{target || 'target unavailable for this event'}</code></div></div></div>
@@ -121,6 +122,7 @@ export function Drawer({ entry, width, onResize, onClose, onSaveAsMock }: Drawer
           <span className={`method ${method}`}>{method}</span>
           <StatusCell status={shown.status} />
           <div className="flex-1" />
+          {shown.type === 'MOCK' && shown.mock_id && <button type="button" className="btn ghost" style={{ height: 24, padding: '0 8px', fontSize: 11 }} onClick={() => editMock(shown.mock_id!)} title="Open the mock that served this request"><Edit /> Edit mock</button>}
           {shown.type === 'PROXY' && detailState === 'ready' && detail && <button type="button" className="btn ghost" style={{ height: 24, padding: '0 8px', fontSize: 11 }} onClick={() => onSaveAsMock(detail)} title="Save as mock"><Bookmark /> Save</button>}
           <button type="button" className="btn ghost icon" onClick={onClose} aria-label="Close drawer"><X /></button>
         </div>

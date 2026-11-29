@@ -379,3 +379,13 @@
   border-radius: 3px;
   color: var(--fg-1);
 }
+.match-banner .detail .link {
+  padding: 0;
+  font-family: var(--font-mono);
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.match-banner .detail .link:hover {
+  color: var(--accent-hi);
+}
