@@ -420,7 +420,7 @@ function SavedChannelsPanel({ showToast }: { showToast: (message: string, kind?:
             <select
               className="select"
               value={mode}
-              title={!liveTarget ? 'Configura un Live Target en Settings' : ''}
+              title={!liveTarget ? 'Set a Live Target (WS upstream) in the sidebar first' : ''}
               onChange={e => setMode(e.target.value as ChannelMode)}
             >
               <option value="mock">Mock</option>

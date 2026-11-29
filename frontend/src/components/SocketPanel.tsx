@@ -303,7 +303,7 @@ export function SocketPanel({
                     <select
                       className="select"
                       value={current}
-                      title={!liveTarget ? 'Configura un Live Target en Settings' : ''}
+                      title={!liveTarget ? 'Set a Live Target (WS upstream) in the sidebar first' : ''}
                       onChange={async e => {
                         const next = e.target.value as ChannelMode
                         try {

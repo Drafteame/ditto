@@ -38,6 +38,12 @@ function MatchBanner({ entry, target }: { entry: LogEntry; target: string }) {
   if (entry.type === 'SOCKET') {
     return <div className="match-banner proxy"><Globe /><div className="flex-1 min-w-0"><div className="title">Socket event</div><div className="detail">Ditto handled <code>{entry.method}</code> for <code>{entry.path}</code>.</div></div></div>
   }
+  if (entry.type === 'MODE') {
+    return <div className="match-banner proxy"><Globe /><div className="flex-1 min-w-0"><div className="title">Channel mode changed</div><div className="detail">Ditto applied <code>{entry.method}</code> to channel <code>{entry.path}</code>.</div></div></div>
+  }
+  if (entry.type === 'RECORD') {
+    return <div className="match-banner proxy"><Globe /><div className="flex-1 min-w-0"><div className="title">Recording event</div><div className="detail">Ditto logged <code>{entry.method}</code> for recording <code>{entry.path}</code>.</div></div></div>
+  }
   return <div className="match-banner miss"><Alert /><div className="flex-1 min-w-0"><div className="title">No mock, no target</div><div className="detail">Add a mock or configure a target URL to handle <code>{entry.path}</code></div></div></div>
 }
 
