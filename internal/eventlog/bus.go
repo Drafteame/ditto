@@ -218,13 +218,36 @@ func (b *Bus) SubscribeAfter(cursor string) (chan Event, []Event, *HistoryGap) {
 	return ch, history.Events, history.Gap
 }
 
-// Clear forgets every retained event, so later replays and history start
-// after it. Cursors keep counting, so clients' cursors stay valid.
-func (b *Bus) Clear() {
+// Clear forgets the retained events of one kind, "http" or "socket", or of
+// every kind when kind is "", so later replays and history start after it.
+// Cursors keep counting, so clients' cursors stay valid. An unknown kind is
+// an error.
+func (b *Bus) Clear(kind string) error {
+	keep := func(retainedEvent) bool { return false }
+	switch kind {
+	case "":
+	case "http":
+		keep = func(r retainedEvent) bool { return r.kind != httpKind }
+	case "socket":
+		keep = func(r retainedEvent) bool { return r.kind != socketKind }
+	default:
+		return fmt.Errorf("unknown log kind %q: use http or socket", kind)
+	}
 	b.mu.Lock()
-	b.retained, b.retainedCount, b.retainedBytes = nil, [kindCount]int{}, [kindCount]int{}
+	defer b.mu.Unlock()
+	kept := b.retained[:0]
+	for _, r := range b.retained {
+		if keep(r) {
+			kept = append(kept, r)
+			continue
+		}
+		b.retainedCount[r.kind]--
+		b.retainedBytes[r.kind] -= r.size
+	}
+	clear(b.retained[len(kept):])
+	b.retained = kept
 	b.lostSeq = b.nextSeq
-	b.mu.Unlock()
+	return nil
 }
 
 // Summaries returns every retained event without its bodies.
