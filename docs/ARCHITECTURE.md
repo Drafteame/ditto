@@ -1,6 +1,6 @@
-# Backend architecture
+# Architecture
 
-How Ditto's Go code is organised, and the conventions to follow when changing it. For the WebSocket feature design (adapters, modes, recordings, schema packs), see [WEBSOCKET_ARCHITECTURE.md](WEBSOCKET_ARCHITECTURE.md).
+How Ditto's code is organised, and the conventions to follow when changing it: the Go backend first, then the [frontend](#frontend). For the WebSocket feature design (adapters, modes, recordings, schema packs), see [WEBSOCKET_ARCHITECTURE.md](WEBSOCKET_ARCHITECTURE.md).
 
 ## Layout
 
@@ -75,7 +75,44 @@ channel modes → schemas → adapter profiles → event templates → sequences
   - `internal/eventlog/testdata/*.golden`: the `Event` JSON shape and both `--log-format` outputs.
 
   When a change is intended, regenerate with `go test ./internal/<pkg> -run <Test> -update` and review the diff in the PR.
-- **What CI runs:** `go vet ./...`, `golangci-lint run` (config in `.golangci.yml`) and `go test -race ./...`.
+- **What CI runs:** `go vet ./...`, `golangci-lint run` (config in `.golangci.yml`) and `go test -race ./...`, plus the [frontend checks](#checks).
+
+## Frontend
+
+The dashboard in `frontend/` is React 18, TypeScript (strict), zustand and Vite. `vite build` writes `frontend/dist`, which the Go binary embeds (`embed.go`). The desktop window loads the same dashboard from the local server with `?desktop=1`; `desktop/index.html` is only the loader page that waits for the server.
+
+### Layout
+
+| Path | Responsibility |
+|---|---|
+| `App.tsx` | Starts the initial load and the event streams, registers keyboard shortcuts, and renders the views inside `AppShell`. Every view stays mounted; only the active tab is shown. |
+| `api.ts` | Every dashboard API call goes through `request()`, which throws `ApiError` (status, message, parsed body) for non-2xx answers. |
+| `stores/` | One zustand store per area (`useMockStore`, `useLogStore`, `useSocketStore`, `useSequenceStore`, …). Server data lives here; mutations call the API and then the store's own load. A store's `error` is for load failures only. |
+| `actions.ts` | Plain functions for UI actions that span stores (open a log event, save it as a mock, edit a mock, close the drawer). |
+| `live.ts`, `logStream.ts`, `sequenceEvents.ts` | The SSE streams, outside React: `startLiveUpdates()` connects the log and sequence streams to the stores and reloads after reconnects. |
+| `components/` | `AppShell` (frame), the panels per tab, `components/sockets/` and `components/sidebar/` (one file per part), and shared pieces: `Modal`, `ConfirmDialog`, `JsonEditor`, `SearchBar`. |
+| `hooks/` | `useVirtualList` (windowed lists), `useSearch`, `useNow`, `useCopy`, `useAppShortcuts`. |
+| `mockDraft.ts`, `payload.ts`, `sequence.ts`, `templateVars.ts`, … | Pure logic kept out of components so it can be unit-tested. |
+| `index.css`, `styles/` | `index.css` imports Tailwind and then one file per section in cascade order. Use semantic classes for components and Tailwind utilities for layout glue. |
+
+### Conventions
+
+- **State.** Read stores with narrow selectors inside the component that needs the value. Don't thread store data or `showToast` through props: import `showToast` from `useToastStore`.
+- **Effects.** Don't set state from an effect. Derive the value, do it in the event handler, or reset a component by giving it a `key`. The React Compiler lint rules enforce this.
+- **Errors.** Decide on `ApiError.status`, never on message text. Show `errorMessage(err)` in toasts.
+- **Overlays.** Use `Modal`: it handles Escape (top modal only), outside clicks, the focus trap and focus restore. The app-wide Escape shortcut runs on `window` after modals and only closes the drawer.
+- **Dependencies.** Fonts and other assets are bundled, so the app works offline. Don't load them from a CDN.
+
+### Checks
+
+```bash
+cd frontend
+npm run lint   # ESLint (typescript-eslint, react-hooks); there is no baseline, so any finding fails CI
+npm test       # Vitest; component tests use Testing Library + jsdom (// @vitest-environment jsdom)
+npm run build  # tsc -b, then vite build
+```
+
+Pure functions and stores get unit tests. Component tests are reserved for behaviour that is hard to cover otherwise, such as keyboard handling in `Modal` and `ConfirmDialog`.
 
 ## Building the desktop app locally
 
