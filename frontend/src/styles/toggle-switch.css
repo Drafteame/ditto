@@ -1,0 +1,36 @@
+/* =========================================================
+   Toggle switch
+   ========================================================= */
+.switch {
+  --w: 26px;
+  --h: 14px;
+  width: var(--w);
+  height: var(--h);
+  border-radius: 999px;
+  background: var(--bg-4);
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: 160ms all;
+  border: 0;
+  padding: 0;
+  display: inline-block;
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: calc(var(--h) - 2px);
+  height: calc(var(--h) - 2px);
+  background: white;
+  border-radius: 50%;
+  transition: 160ms all;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+.switch.on {
+  background: var(--accent);
+}
+.switch.on::after {
+  left: calc(var(--w) - var(--h) + 1px);
+}

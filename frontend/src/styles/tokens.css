@@ -1,0 +1,80 @@
+/* =========================================================
+   Ditto — design tokens (dark)
+   ========================================================= */
+:root {
+  --font-sans: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+
+  --row-h: 32px;
+  --pad: 12px;
+
+  /* Cool-neutral slate, subtle blue tint */
+  --bg-0: oklch(16% 0.008 240);
+  --bg-1: oklch(19% 0.008 240);
+  --bg-2: oklch(22% 0.010 240);
+  --bg-3: oklch(26% 0.012 240);
+  --bg-4: oklch(30% 0.014 240);
+  --bg-code: oklch(14% 0.010 240);
+
+  --line: oklch(28% 0.010 240);
+  --line-2: oklch(34% 0.012 240);
+
+  --fg-0: oklch(96% 0.005 240);
+  --fg-1: oklch(80% 0.008 240);
+  --fg-2: oklch(62% 0.010 240);
+  --fg-3: oklch(48% 0.010 240);
+
+  --mock: oklch(72% 0.14 155);
+  --proxy: oklch(72% 0.14 240);
+  --miss: oklch(72% 0.14 40);
+  --ok: oklch(72% 0.14 155);
+  --warn: oklch(78% 0.14 85);
+  --err: oklch(70% 0.18 25);
+
+  --accent: oklch(72% 0.13 195);
+  --accent-hi: oklch(80% 0.14 195);
+
+  --shadow-lg: 0 20px 60px -10px rgba(0, 0, 0, 0.6),
+    0 8px 20px -6px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 6px 20px -8px rgba(0, 0, 0, 0.5);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv11', 'ss01', 'ss03';
+  -webkit-font-smoothing: antialiased;
+  color: var(--fg-0);
+  background: var(--bg-0);
+  font-size: 13px;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+svg {
+  flex-shrink: 0;
+  display: block;
+}

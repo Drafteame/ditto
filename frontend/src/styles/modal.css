@@ -1,0 +1,222 @@
+/* =========================================================
+   Modal
+   ========================================================= */
+.modal-scrim {
+  position: fixed;
+  inset: 0;
+  background: color-mix(in oklch, var(--bg-0) 70%, transparent);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  z-index: 100;
+  padding: 40px;
+}
+.modal {
+  width: 720px;
+  max-width: 100%;
+  max-height: 90%;
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.modal-head {
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.modal-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.modal-head .sub {
+  color: var(--fg-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.modal-body {
+  padding: 20px;
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+.modal-foot {
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  background: var(--bg-1);
+}
+
+/* Mock editor form grid */
+.grid-2 {
+  display: grid;
+  grid-template-columns: 120px 1fr 110px 90px;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+@media (max-width: 640px) {
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+.fld label {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--fg-3);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 4px;
+}
+.fld .input,
+.fld .select {
+  width: 100%;
+  height: 32px;
+}
+
+/* JSON editor */
+.json-editor {
+  position: relative;
+  background: var(--bg-code);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Overlay: textarea (in-flow, sets height) + pre (absolute, renders highlights) */
+.json-editor-overlay {
+  position: relative;
+}
+
+.json-editor textarea {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  min-height: 220px;
+  max-height: 400px;
+  overflow-y: auto;
+  background: transparent;
+  border: 0;
+  color: transparent;        /* text hidden — pre renders it */
+  caret-color: var(--fg-0);  /* cursor stays visible */
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.65;
+  outline: none;
+  resize: vertical;
+  tab-size: 2;
+}
+
+/* Pre sits behind the textarea and shows colored text + match highlights */
+.json-editor-pre {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden; /* scroll is driven by the textarea */
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--fg-0);
+  margin: 0;
+  tab-size: 2;
+}
+.json-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--bg-1);
+  font-size: 11.5px;
+}
+.json-status.ok {
+  color: var(--ok);
+}
+.json-status.err {
+  color: var(--err);
+  background: color-mix(in oklch, var(--err) 8%, var(--bg-1));
+}
+.json-status svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Details (match conditions) */
+.details-row {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 14px;
+}
+.details-row summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--fg-1);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.details-row summary::-webkit-details-marker {
+  display: none;
+}
+.details-row summary::before {
+  content: '▸';
+  color: var(--fg-3);
+  font-size: 10px;
+  transition: 120ms transform;
+}
+.details-row[open] summary::before {
+  transform: rotate(90deg);
+}
+.details-row summary .hint {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--fg-3);
+  margin-left: auto;
+}
+
+.kv-list {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kv-list .label {
+  font-size: 11px;
+  color: var(--fg-2);
+  margin-bottom: 3px;
+}
+.kv-list textarea {
+  width: 100%;
+  min-height: 60px;
+  background: var(--bg-0);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  color: var(--fg-0);
+  padding: 8px 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  resize: vertical;
+  outline: none;
+}
+.kv-list textarea:focus {
+  border-color: var(--accent);
+}
