@@ -79,10 +79,11 @@ channel modes → schemas → adapter profiles → event templates → sequences
 
 ## Building the desktop app locally
 
-CI builds with the Go version in `go.mod` and `wails build`. The Wails CLI v2.12 fails with newer local Go versions (for example Go 1.27: `internal error: package "embed" without types`). Either build with the `go.mod` Go version, or skip the CLI:
+Use the Wails CLI at the same version as the `wails` module in `go.mod`, as CI does:
 
 ```bash
-CGO_LDFLAGS="-framework UniformTypeIdentifiers" go build -tags desktop,production -o Ditto.app/Contents/MacOS/ditto .
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
+wails build
 ```
 
-This needs an existing `Ditto.app` bundle, for example `build/bin/Ditto.app` from an earlier `wails build`.
+Older CLIs fail with newer Go versions; for example, v2.12 with Go 1.27 fails with `internal error: package "embed" without types`.
