@@ -1,31 +1,26 @@
-import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
-import type { LogEntry, ServerInfo } from '../types'
+import { memo, useState, useRef, useEffect, useCallback, useMemo } from 'react'
+import type { LogEntry } from '../types'
 import { statusClass } from '../status'
 import { Bookmark, Clock } from './icons'
 import { formatLocalTimestamp } from '../time'
 import { virtualRange } from '../virtual'
+import { openLogEntry, saveLogEntryAsMock } from '../actions'
+import { useLogStore } from '../stores/useLogStore'
+import { useMockStore } from '../stores/useMockStore'
 
 export const LOG_SEARCH_INPUT_ID = 'log-search-input'
 
-interface LogPanelProps {
-  entries: LogEntry[]
-  serverInfo: ServerInfo | null
-  selectedId: string | null
-  onSelect: (id: string | null) => void
-  onSaveAsMock: (entry: LogEntry) => void
-}
 
 type FilterType = 'ALL' | 'MOCK' | 'PROXY' | 'MISS' | 'SOCKET'
 
 const FILTERS: FilterType[] = ['ALL', 'MOCK', 'PROXY', 'MISS', 'SOCKET']
 
-export function LogPanel({
-  entries,
-  serverInfo,
-  selectedId,
-  onSelect,
-  onSaveAsMock,
-}: LogPanelProps) {
+export const LogPanel = memo(function LogPanel() {
+  const entries = useLogStore(state => state.logEntries)
+  const selectedId = useLogStore(state => state.selectedLogId)
+  const serverInfo = useMockStore(state => state.serverInfo)
+  const onSelect = openLogEntry
+  const onSaveAsMock = saveLogEntryAsMock
   const [search, setSearch] = useState('')
   const [activeFilter, setActiveFilter] = useState<FilterType>('ALL')
   const [autoScroll, setAutoScroll] = useState(true)
@@ -198,7 +193,7 @@ export function LogPanel({
       )}
     </section>
   )
-}
+})
 
 function StatusCell({ status }: { status: number }) {
   return <span className={`st ${statusClass(status)}`}>{status || '-'}</span>

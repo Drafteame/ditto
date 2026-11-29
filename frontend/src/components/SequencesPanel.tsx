@@ -1,11 +1,14 @@
-import { useMemo, useState } from 'react'
-import type { EventSequence, EventSequenceStep, EventTemplate, PlayerEvent, PlayerState, SchemaTypeDescriptor } from '../types'
+import { memo, useMemo, useState } from 'react'
+import type { EventSequence, EventSequenceStep, EventTemplate, SchemaTypeDescriptor } from '../types'
 import { Edit, Grip, Plus, Refresh, Sequence, Trash, X } from './icons'
 import { useConfirm } from './ConfirmDialog'
 import { SequencePlayerView } from './SequencePlayerView'
 import { useSocketStore, buildAdapterOptions } from '../stores/useSocketStore'
-import { sequenceErrorMessage } from '../stores/useSequenceStore'
 import { showToast } from '../stores/useToastStore'
+import { useShallow } from 'zustand/react/shallow'
+import { useEventTemplateStore } from '../stores/useEventTemplateStore'
+import { useSchemaStore } from '../stores/useSchemaStore'
+import { useSequenceStore, sequenceErrorMessage } from '../stores/useSequenceStore'
 
 interface StepDraft {
   id?: string
@@ -28,23 +31,6 @@ interface SequenceDraft {
   steps: StepDraft[]
 }
 
-interface SequencesPanelProps {
-  sequences: EventSequence[]
-  templates: EventTemplate[]
-  schemaTypes: SchemaTypeDescriptor[]
-  playerStates: Record<string, PlayerState>
-  waitingEvents: Record<string, PlayerEvent | undefined>
-  loading: boolean
-  error: string
-  onRefresh: () => void
-  onSave: (sequence: Partial<EventSequence>, id?: string) => Promise<EventSequence>
-  onDelete: (id: string) => Promise<void>
-  onPlay: (id: string) => Promise<void>
-  onPause: (id: string) => Promise<void>
-  onStop: (id: string) => Promise<void>
-  onSeek: (id: string, step: number) => Promise<void>
-  onSpeed: (id: string, speed: number) => Promise<void>
-}
 
 const DEFAULT_PAYLOAD = `{
   "event": "example",
@@ -83,23 +69,29 @@ function draftFromSequence(sequence?: EventSequence): SequenceDraft {
   }
 }
 
-export function SequencesPanel({
-  sequences,
-  templates,
-  schemaTypes,
-  playerStates,
-  waitingEvents,
-  loading,
-  error,
-  onRefresh,
-  onSave,
-  onDelete,
-  onPlay,
-  onPause,
-  onStop,
-  onSeek,
-  onSpeed,
-}: SequencesPanelProps) {
+export const SequencesPanel = memo(function SequencesPanel() {
+  const templates = useEventTemplateStore(state => state.templates)
+  const schemaTypes = useSchemaStore(state => state.types)
+  const { sequences, playerStates, waitingEvents, loading, error } = useSequenceStore(useShallow(state => ({
+    sequences: state.sequences,
+    playerStates: state.playerStates,
+    waitingEvents: state.waitingEvents,
+    loading: state.loading,
+    error: state.error,
+  })))
+  const store = useSequenceStore.getState()
+  const onRefresh = store.loadSequences
+  const onSave = store.saveSequence
+  const onDelete = store.deleteSequence
+  // Player transport errors (an unknown sequence, a conflict with its
+  // current state) are shown instead of becoming unhandled rejections.
+  const report = (action: string, request: Promise<unknown>): Promise<void> =>
+    request.then(() => {}, err => showToast(`${action} failed: ${(err as Error).message}`, 'warn'))
+  const onPlay = (id: string) => report('Play', store.playSequence(id))
+  const onPause = (id: string) => report('Pause', store.pauseSequence(id))
+  const onStop = (id: string) => report('Stop', store.stopSequence(id))
+  const onSeek = (id: string, step: number) => report('Seek', store.seekSequence(id, step))
+  const onSpeed = (id: string, speed: number) => report('Speed change', store.setSequenceSpeed(id, speed))
   const [draft, setDraft] = useState<SequenceDraft | null>(null)
   const [openPlayerId, setOpenPlayerId] = useState<string | null>(sequences[0]?.id ?? null)
   const confirm = useConfirm()
@@ -203,7 +195,7 @@ export function SequencesPanel({
       )}
     </section>
   )
-}
+})
 
 function SequenceEditorModal({
   draft,

@@ -1,25 +1,19 @@
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import type { EventTemplate, EventTemplateVariable, SchemaTypeDescriptor } from '../types'
 import { Braces, Edit, Plus, Refresh, Send, Trash, X } from './icons'
 import { useConfirm } from './ConfirmDialog'
 import { useSocketStore, buildAdapterOptions } from '../stores/useSocketStore'
 import { detectTemplateVariables, isBuiltinVariable } from '../templateVars'
 import { showToast } from '../stores/useToastStore'
+import { useShallow } from 'zustand/react/shallow'
+import { useEventTemplateStore } from '../stores/useEventTemplateStore'
+import { useSchemaStore } from '../stores/useSchemaStore'
 
 const DEFAULT_TEMPLATE_PAYLOAD = `{
   "ticketId": "{{ticketId}}",
   "sentAt": "{{now}}"
 }`
 
-interface EventTemplatesPanelProps {
-  templates: EventTemplate[]
-  schemaTypes: SchemaTypeDescriptor[]
-  loading: boolean
-  error: string
-  onRefresh: () => void
-  onSave: (template: Partial<EventTemplate>, id?: string) => Promise<EventTemplate>
-  onDelete: (id: string) => Promise<void>
-}
 
 interface TemplateDraft {
   id?: string
@@ -47,15 +41,16 @@ function draftFromTemplate(template?: EventTemplate): TemplateDraft {
   }
 }
 
-export function EventTemplatesPanel({
-  templates,
-  schemaTypes,
-  loading,
-  error,
-  onRefresh,
-  onSave,
-  onDelete,
-}: EventTemplatesPanelProps) {
+export const EventTemplatesPanel = memo(function EventTemplatesPanel() {
+  const schemaTypes = useSchemaStore(state => state.types)
+  const { templates, loading, error, onRefresh, onSave, onDelete } = useEventTemplateStore(useShallow(state => ({
+    templates: state.templates,
+    loading: state.loading,
+    error: state.error,
+    onRefresh: state.loadTemplates,
+    onSave: state.saveTemplate,
+    onDelete: state.deleteTemplate,
+  })))
   const [draft, setDraft] = useState<TemplateDraft | null>(null)
   const confirm = useConfirm()
 
@@ -140,7 +135,7 @@ export function EventTemplatesPanel({
       )}
     </section>
   )
-}
+})
 
 function TemplateEditorModal({
   draft,

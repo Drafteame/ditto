@@ -14,13 +14,13 @@ import { useSocketStore } from './stores/useSocketStore'
 import { useChannelModeStore } from './stores/useChannelModeStore'
 import { useRecordingStore } from './stores/useRecordingStore'
 import { AppShell } from './components/AppShell'
-import { RequestsView } from './views/RequestsView'
+import { LogPanel } from './components/LogPanel'
 import { SocketsView } from './views/SocketsView'
-import { TemplatesView } from './views/TemplatesView'
-import { SequencesView } from './views/SequencesView'
+import { EventTemplatesPanel } from './components/EventTemplatesPanel'
+import { SequencesPanel } from './components/SequencesPanel'
 import { RecordingsView } from './views/RecordingsView'
 
-const views = { requests: RequestsView, sockets: SocketsView, templates: TemplatesView, sequences: SequencesView, recordings: RecordingsView }
+const views = { requests: LogPanel, sockets: SocketsView, templates: EventTemplatesPanel, sequences: SequencesPanel, recordings: RecordingsView }
 const viewNames = Object.keys(views) as (keyof typeof views)[]
 
 // Store actions are stable, so they can be read once.
