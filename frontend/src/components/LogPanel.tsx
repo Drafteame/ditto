@@ -166,7 +166,7 @@ export const LogPanel = memo(function LogPanel() {
               selected={selectedId === entry.id}
               onClick={() => handleRowClick(entry.id)}
               onSave={() => onSaveAsMock(entry)}
-              savedMockId={entry.type === 'PROXY' ? findMockSavedFrom(mocks, entry.method, entry.path)?.source : undefined}
+              savedMockId={entry.type === 'PROXY' || entry.type === 'MISS' ? findMockSavedFrom(mocks, entry.method, entry.path)?.source : undefined}
             />
           ))}
           <div aria-hidden="true" style={{ height: range.bottom }} />
@@ -196,7 +196,7 @@ function LogRow({
   selected: boolean
   onClick: () => void
   onSave: () => void
-  /** A PROXY request's mock that Save would duplicate; Edit replaces Save. */
+  /** A PROXY or MISS request's mock that Save or Mock would duplicate; Edit replaces them. */
   savedMockId?: string
 }) {
   const methodUpper = entry.method.toUpperCase()
@@ -242,7 +242,7 @@ function LogRow({
             <Edit /> Edit
           </button>
         )}
-        {entry.type === 'MISS' && (
+        {entry.type === 'MISS' && !savedMockId && (
           <button
             type="button"
             onClick={e => {
