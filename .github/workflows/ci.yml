@@ -6,24 +6,11 @@ on:
   pull_request:
     branches: [main]
 
+# The frontend is built, linted and tested once in test.yml; these jobs only
+# check that both binaries still build.
 jobs:
-  build-frontend:
-    name: Build frontend
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
-      - name: Install and build
-        run: cd frontend && npm install && npm run build
-
   build-headless:
     name: Build headless binary
-    needs: build-frontend
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,22 +18,23 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
       - name: Build frontend
-        run: cd frontend && npm install && npm run build
+        run: cd frontend && npm ci && npm run build
 
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: "1.26"
+          go-version-file: go.mod
 
       - name: Build binary
         run: go build -o ditto .
 
   build-wails:
     name: Build Wails (macOS)
-    needs: build-frontend
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -54,15 +42,18 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: "1.26"
+          go-version-file: go.mod
 
+      # Keep the CLI on the same version as the wails module in go.mod.
       - name: Install Wails
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.12.0
 
       - name: Build Wails app
         run: wails build -skipbindings
