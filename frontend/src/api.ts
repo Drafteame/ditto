@@ -337,7 +337,7 @@ export async function dispatchEventTemplate(
     body: JSON.stringify(req),
   })
   const text = await res.text().catch(() => '')
-  let data: EventTemplateDispatchResult | null = null
+  let data: EventTemplateDispatchResult | null
   try {
     data = text ? JSON.parse(text) : null
   } catch {

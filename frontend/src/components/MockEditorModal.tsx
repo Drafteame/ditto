@@ -83,7 +83,7 @@ export function createNewMockState(
     cleanPath = cleanPath.slice(0, queryIdx)
   }
 
-  let prettyBody = ''
+  let prettyBody: string
   try {
     prettyBody = JSON.stringify(JSON.parse(responseBody || '{}'), null, 2)
   } catch {
@@ -114,7 +114,7 @@ export function createNewMockState(
 }
 
 export function createEditMockState(mock: Mock): MockEditorState {
-  let prettyBody = ''
+  let prettyBody: string
   try {
     prettyBody = JSON.stringify(mock.body, null, 2)
   } catch {
@@ -307,13 +307,17 @@ function JsonEditor({ value, onChange }: { value: string; onChange: (v: string) 
       onChange(JSON.stringify(JSON.parse(text), null, 2))
       restoreScroll()
       return
-    } catch {}
+    } catch {
+      // Not valid JSON yet; retry without trailing commas below.
+    }
     try {
       // Strip trailing commas before } or ] and retry
       const cleaned = text.replace(/,(\s*[}\]])/g, '$1')
       onChange(JSON.stringify(JSON.parse(cleaned), null, 2))
       restoreScroll()
-    } catch {}
+    } catch {
+      // Still invalid: leave the text as typed; the editor shows the parse error.
+    }
   }, [value, onChange])
 
   return (
