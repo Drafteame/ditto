@@ -1,15 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { mergeLogEvents } from '../logStream'
-import type { LogEvent, LogHistory, LogHistoryGap } from '../types'
-import { useSSE } from './useSSE'
+import { connectLogStream, mergeLogEvents } from './logStream'
+import type { LogEvent, LogHistory, LogHistoryGap } from './types'
 
-// useSSE only needs useRef and useEffect; run the effect immediately and keep
-// its cleanup so each test can tear the stream down.
-let cleanup: (() => void) | void
-vi.mock('react', () => ({
-  useRef: <T>(current: T) => ({ current }),
-  useEffect: (effect: () => (() => void) | void) => { cleanup = effect() },
-}))
+let cleanup: (() => void) | undefined
 
 class FakeEventSource {
   static instances: FakeEventSource[] = []
@@ -49,8 +42,10 @@ type Recovery = { since: string; resolve: (h: LogHistory) => void }
 function connect(onEvents: (batch: LogEvent[]) => void, onGap: (gap: LogHistoryGap | null, marker: LogEvent) => void = () => {}) {
   const recoveries: Recovery[] = []
   const noop = () => {}
-  // eslint-disable-next-line react-hooks/rules-of-hooks -- React is mocked above; this drives the effect directly.
-  useSSE(onEvents, noop, noop, noop, since => new Promise(resolve => recoveries.push({ since, resolve })), onGap)
+  cleanup = connectLogStream({
+    onEvents, onGap, onConnect: noop, onDisconnect: noop, onReconnect: noop,
+    recover: since => new Promise(resolve => recoveries.push({ since, resolve })),
+  })
   return { stream: FakeEventSource.instances[FakeEventSource.instances.length - 1], recoveries }
 }
 

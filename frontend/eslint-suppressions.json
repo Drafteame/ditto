@@ -1,9 +1,4 @@
 {
-  "src/App.tsx": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 13
-    }
-  },
   "src/components/Drawer.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 1
@@ -35,18 +30,8 @@
       "count": 2
     }
   },
-  "src/hooks/useSSE.ts": {
-    "react-hooks/refs": {
-      "count": 6
-    }
-  },
   "src/hooks/useSearch.ts": {
     "react-hooks/set-state-in-effect": {
-      "count": 2
-    }
-  },
-  "src/hooks/useSequenceEvents.ts": {
-    "react-hooks/refs": {
       "count": 2
     }
   },
