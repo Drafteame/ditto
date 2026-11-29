@@ -2,6 +2,10 @@ module ditto
 
 go 1.26.0
 
+// frontend/node_modules can contain Go packages (flatted ships one) that
+// ./... would otherwise vet, lint and test.
+ignore ./frontend/node_modules
+
 require (
 	github.com/bufbuild/protocompile v0.14.1
 	github.com/coder/websocket v1.8.15
