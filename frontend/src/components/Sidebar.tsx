@@ -1,6 +1,8 @@
 import { useState, useCallback, useMemo } from 'react'
 import type { ChannelMode, Mock, ServerInfo } from '../types'
 import * as api from '../api'
+import { copyText } from '../clipboard'
+import { useToastStore } from '../stores/useToastStore'
 import { useChannelModeStore } from '../stores/useChannelModeStore'
 import { describeSequence, worstSequenceStatus } from '../sequence'
 import { getMatchPills } from '../mockDraft'
@@ -284,10 +286,10 @@ function ConnectPanel({ serverInfo }: { serverInfo: ServerInfo | null }) {
   ]
 
   const copyUrl = (url: string) => {
-    navigator.clipboard.writeText(url).then(() => {
+    copyText(url).then(() => {
       setCopiedUrl(url)
       setTimeout(() => setCopiedUrl(null), 1200)
-    })
+    }, () => useToastStore.getState().showToast('Could not copy to the clipboard', 'warn'))
   }
 
   return (
