@@ -21,6 +21,11 @@ const GAP_NOTICES: Record<string, string> = {
   event_not_retained: 'The log was reloaded. Some events were not kept and cannot be shown.',
 }
 
+/** The plain notice shown when the live log reloads after losing its place. */
+export function gapNotice(reason: string): string {
+  return GAP_NOTICES[reason] ?? 'The live log lost its place, so it was reloaded. Some events may be missing.'
+}
+
 /** Loads everything the dashboard shows. */
 export function loadAll() {
   void useMockStore.getState().loadMocks()
@@ -80,7 +85,7 @@ export function startLiveUpdates(): () => void {
     onGap: (gap, marker) => {
       const reason = gap?.reason ?? marker.gap_reason ?? 'stream_gap'
       if (reason === 'server_reset') log.clearLog()
-      log.setGapNotice(GAP_NOTICES[reason] ?? 'The live log lost its place, so it was reloaded. Some events may be missing.')
+      log.setGapNotice(gapNotice(reason))
     },
   })
   const stopSequences = connectSequenceEvents(

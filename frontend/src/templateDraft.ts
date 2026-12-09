@@ -85,3 +85,20 @@ export function sequenceVariables(sequence: EventSequence, templates: EventTempl
   }
   return [...defaults].map(([name, value]) => ({ name, default: value })).sort((a, b) => a.name.localeCompare(b.name))
 }
+
+/** The example payload a new inline timeline step starts with. */
+export const DEFAULT_PAYLOAD = `{
+  "event": "example",
+  "sentAt": "{{now}}"
+}`
+
+/**
+ * Picks a timeline step's event. A step's payload overrides its saved
+ * event's, so the untouched example payload is dropped when a saved event is
+ * picked, and put back when the step returns to an empty inline event.
+ */
+export function eventChoice(payload: string, templateRef: string): { template_ref: string; payload?: string } {
+  if (templateRef && payload === DEFAULT_PAYLOAD) return { template_ref: templateRef, payload: '' }
+  if (!templateRef && !payload.trim()) return { template_ref: '', payload: DEFAULT_PAYLOAD }
+  return { template_ref: templateRef }
+}

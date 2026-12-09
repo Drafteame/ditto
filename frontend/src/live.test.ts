@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { coalesce } from './live'
+import { coalesce, gapNotice } from './live'
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
@@ -23,4 +23,12 @@ it('cancel drops a pending call', () => {
   run.cancel()
   vi.advanceTimersByTime(500)
   expect(fn).not.toHaveBeenCalled()
+})
+
+it('explains each gap reason in plain words, with a fallback for unknown ones', () => {
+  expect(gapNotice('server_reset')).toBe('Ditto restarted, so the log was reloaded.')
+  expect(gapNotice('slow_client')).toBe('This window fell behind, so the log was reloaded.')
+  expect(gapNotice('evicted')).toContain('oldest events were dropped')
+  expect(gapNotice('event_not_retained')).toContain('not kept')
+  expect(gapNotice('something_new')).toBe('The live log lost its place, so it was reloaded. Some events may be missing.')
 })
