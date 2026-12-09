@@ -1,4 +1,5 @@
-// Package update checks GitHub Releases for a newer Ditto build.
+// Package update checks GitHub Releases for a newer Ditto build and installs
+// it in place of the running app.
 package update
 
 import (
@@ -11,23 +12,31 @@ import (
 	"time"
 )
 
-const githubReleasesAPI = "https://api.github.com/repos/Drafteame/ditto/releases/latest"
+// releasesURL is the latest-release endpoint; tests point it at a fake.
+var releasesURL = "https://api.github.com/repos/Drafteame/ditto/releases/latest"
 
-// Check queries GitHub Releases and returns the latest version tag
-// and a download URL for the current platform.
-func Check() (latestVersion, downloadURL string, err error) {
+// release is the latest release as far as this platform cares.
+type release struct {
+	Tag          string
+	PageURL      string
+	AssetName    string // empty when the release has no build for this platform
+	AssetURL     string
+	ChecksumsURL string
+}
+
+func latestRelease() (release, error) {
 	client := &http.Client{Timeout: 5 * time.Second}
-	resp, err := client.Get(githubReleasesAPI)
+	resp, err := client.Get(releasesURL)
 	if err != nil {
-		return "", "", fmt.Errorf("failed to check for updates: %w", err)
+		return release{}, fmt.Errorf("failed to check for updates: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
-		return "", "", fmt.Errorf("GitHub API returned %d", resp.StatusCode)
+		return release{}, fmt.Errorf("GitHub API returned %d", resp.StatusCode)
 	}
 
-	var release struct {
+	var body struct {
 		TagName string `json:"tag_name"`
 		HTMLURL string `json:"html_url"`
 		Assets  []struct {
@@ -35,21 +44,36 @@ func Check() (latestVersion, downloadURL string, err error) {
 			BrowserDownloadURL string `json:"browser_download_url"`
 		} `json:"assets"`
 	}
-	if err := json.NewDecoder(resp.Body).Decode(&release); err != nil {
-		return "", "", fmt.Errorf("failed to parse release: %w", err)
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		return release{}, fmt.Errorf("failed to parse release: %w", err)
 	}
 
-	// Find the download URL for the current platform
-	downloadURL = release.HTMLURL // fallback to release page
+	rel := release{Tag: body.TagName, PageURL: body.HTMLURL}
 	platformSuffix := fmt.Sprintf("%s_%s", runtime.GOOS, runtime.GOARCH)
-	for _, asset := range release.Assets {
-		if strings.Contains(asset.Name, platformSuffix) {
-			downloadURL = asset.BrowserDownloadURL
-			break
+	for _, asset := range body.Assets {
+		switch {
+		case asset.Name == "checksums.txt":
+			rel.ChecksumsURL = asset.BrowserDownloadURL
+		case rel.AssetName == "" && strings.Contains(asset.Name, platformSuffix):
+			rel.AssetName = asset.Name
+			rel.AssetURL = asset.BrowserDownloadURL
 		}
 	}
+	return rel, nil
+}
 
-	return release.TagName, downloadURL, nil
+// Check queries GitHub Releases and returns the latest version tag
+// and a download URL for the current platform.
+func Check() (latestVersion, downloadURL string, err error) {
+	rel, err := latestRelease()
+	if err != nil {
+		return "", "", err
+	}
+	downloadURL = rel.PageURL // fallback to release page
+	if rel.AssetURL != "" {
+		downloadURL = rel.AssetURL
+	}
+	return rel.Tag, downloadURL, nil
 }
 
 // IsNewer returns true if `latest` is strictly newer than `current`.

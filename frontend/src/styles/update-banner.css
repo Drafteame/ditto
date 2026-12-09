@@ -39,3 +39,7 @@
   background: var(--bg-2);
   color: var(--fg-0);
 }
+.update .link:disabled {
+  color: var(--fg-2);
+  cursor: default;
+}

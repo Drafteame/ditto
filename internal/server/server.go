@@ -46,6 +46,9 @@ type Config struct {
 	ConfigStore *appdata.SettingsStore
 	// Version is reported by the dashboard and the update check.
 	Version string
+	// Quit closes the desktop app after an update is installed; nil leaves
+	// updates to the download link.
+	Quit func()
 }
 
 // Server holds the running server state.
@@ -219,6 +222,7 @@ func New(cfg Config) (*Server, error) {
 		LiveTargets: liveTargets, Adapters: adapters, Modes: modeRegistry, Recorder: recorder,
 		Schemas: schemaRegistry, Templates: eventTemplates, Sequences: eventSequences,
 		Player: sequencePlayer, Broadcaster: playerBroadcaster, Rules: subscribeRules, Listener: srv, Settings: cfg.ConfigStore,
+		Quit: cfg.Quit,
 	})
 	return srv, nil
 }

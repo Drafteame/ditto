@@ -23,7 +23,7 @@ Package `main` at the repository root is deliberately thin: flags, saved setting
 | `capture` | Bounded capture of request and response bodies for the log. |
 | `appdata` | Per-OS data directory layout and saved settings. |
 | `jsonfile` | Atomic writes and filename-safe IDs for the directory-of-JSON-files stores. |
-| `update`, `browser` | GitHub release check; opening URLs in the system browser. |
+| `update`, `browser` | GitHub release check and in-place install (download, checksum, swap, relaunch); opening URLs in the system browser. |
 | `golden` | Test helper: golden-file assertions with `-update`. |
 
 ## Dependencies

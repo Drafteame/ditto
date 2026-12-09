@@ -15,6 +15,7 @@ import (
 	"ditto/internal/appdata"
 	"ditto/internal/httpmock"
 	"ditto/internal/server"
+	"ditto/internal/update"
 )
 
 // version is set at build time via -ldflags "-X main.version=..."
@@ -95,6 +96,12 @@ func main() {
 		JSONLogs:    *logFormat == "json",
 		ConfigStore: cfgStore,
 		Version:     version,
+	}
+	if !*headless {
+		cfg.Quit = desktopQuit()
+	}
+	if target, err := update.Target(); err == nil {
+		update.RemoveOld(target)
 	}
 
 	srv, err := server.New(cfg)

@@ -180,6 +180,8 @@ export interface UpdateInfo {
   latest: string
   available: boolean
   download_url: string
+  /** The Update button can install it in place; otherwise only the download link. */
+  can_install?: boolean
 }
 
 export interface Toast {

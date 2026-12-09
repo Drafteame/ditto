@@ -31,3 +31,7 @@ func runDesktop(srv *server.Server, cfg server.Config, portFromFlag bool) {
 
 	waitForSignalAndShutdown(srv)
 }
+
+// desktopQuit is nil without a window: a browser build cannot restart
+// itself, so it keeps updates to the download link.
+func desktopQuit() func() { return nil }

@@ -3,8 +3,12 @@ package api
 import (
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
+	"os"
 	"strings"
+	"sync"
+	"time"
 
 	qrcode "github.com/skip2/go-qrcode"
 
@@ -64,7 +68,10 @@ type updateResponse struct {
 	Latest      string `json:"latest"`
 	Available   bool   `json:"available"`
 	DownloadURL string `json:"download_url,omitempty"`
-	Error       string `json:"error,omitempty"`
+	// CanInstall says the Update button can install it in place; otherwise
+	// the dashboard offers the download link.
+	CanInstall bool   `json:"can_install"`
+	Error      string `json:"error,omitempty"`
 }
 
 // checkUpdate reports whether GitHub has a newer release than this build.
@@ -75,12 +82,87 @@ func (a *API) checkUpdate(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, updateResponse{Current: current, Error: err.Error()})
 		return
 	}
+	available := latest != "" && current != "dev" && update.IsNewer(latest, current)
 	writeJSON(w, http.StatusOK, updateResponse{
 		Current:     current,
 		Latest:      latest,
-		Available:   latest != "" && current != "dev" && update.IsNewer(latest, current),
+		Available:   available,
 		DownloadURL: downloadURL,
+		CanInstall:  available && a.canInstallUpdate(),
 	})
+}
+
+func (a *API) canInstallUpdate() bool {
+	if a.Quit == nil {
+		return false
+	}
+	target, err := update.Target()
+	return err == nil && update.CanInstall(target)
+}
+
+// installing keeps a second click from starting another update.
+var installing sync.Mutex
+
+// installUpdate downloads the latest release, puts it in place of this app,
+// and quits so a helper can open the new version. Only this machine may ask:
+// the dashboard is reachable from the network, and nobody else should be able
+// to make Ditto update and restart. The JSON content type keeps other sites'
+// pages from sending it.
+func (a *API) installUpdate(w http.ResponseWriter, r *http.Request) {
+	if !isLoopback(r.RemoteAddr) {
+		http.Error(w, "updates can only be installed from this machine", http.StatusForbidden)
+		return
+	}
+	if !hasJSONContentType(r) {
+		http.Error(w, "content-type must be application/json", http.StatusUnsupportedMediaType)
+		return
+	}
+	if !a.canInstallUpdate() {
+		http.Error(w, "this copy of Ditto cannot update itself; use the download link", http.StatusConflict)
+		return
+	}
+	if !installing.TryLock() {
+		http.Error(w, "an update is already being installed", http.StatusConflict)
+		return
+	}
+	version, err := installAndRelaunch()
+	if err != nil {
+		installing.Unlock()
+		slog.Warn("installing the update failed", "err", err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	slog.Info("update installed, restarting", "version", version)
+	writeJSON(w, http.StatusOK, map[string]string{"version": version})
+	// Quit once the answer is on its way. The lock stays held until then.
+	go func() {
+		time.Sleep(300 * time.Millisecond)
+		a.Quit()
+	}()
+}
+
+func installAndRelaunch() (string, error) {
+	target, err := update.Target()
+	if err != nil {
+		return "", err
+	}
+	version, err := update.Install(target)
+	if err != nil {
+		return "", err
+	}
+	if err := update.Relaunch(target, os.Args[1:]); err != nil {
+		return "", fmt.Errorf("%s is installed but did not start (%w); quit and open Ditto again", version, err)
+	}
+	return version, nil
+}
+
+func isLoopback(remoteAddr string) bool {
+	host, _, err := net.SplitHostPort(remoteAddr)
+	if err != nil {
+		return false
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }
 
 // qrCode returns a PNG QR code of the dashboard URL on this machine's first
