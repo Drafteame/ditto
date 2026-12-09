@@ -197,6 +197,12 @@ func (r *Registry) AllowsLocalDispatch(channel string) bool {
 	return mode == Mock || mode == Mixed
 }
 
+// Records reports whether an active recording captures a channel in mode:
+// every mode with real traffic (live, mixed and the legacy record mode).
+func Records(mode Mode) bool {
+	return mode == Live || mode == Mixed || mode == Record
+}
+
 // OnChange registers listener to run after every Set and Delete, in
 // registration order.
 func (r *Registry) OnChange(listener func(Config)) {

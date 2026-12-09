@@ -5,10 +5,13 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"ditto/internal/channelmode"
 	"ditto/internal/eventlog"
 )
 
@@ -237,5 +240,37 @@ func TestRecorderMarksInterruptedManifest(t *testing.T) {
 	}
 	if manifest.StoppedAt == nil || manifest.Error != "interrupted" {
 		t.Fatalf("manifest = %#v, want interrupted", manifest)
+	}
+}
+
+func TestRecorderCapturesLiveAndMixedChannelsButNotMock(t *testing.T) {
+	modes, err := channelmode.NewRegistry(t.TempDir(), nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for channel, mode := range map[string]channelmode.Mode{"/live": channelmode.Live, "/mixed": channelmode.Mixed, "/mock": channelmode.Mock} {
+		if err := modes.Set(channelmode.Config{Channel: channel, Mode: mode}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rec, err := NewRecorder(Config{Dir: t.TempDir(), Bus: eventlog.NewBus(nil), Modes: modes})
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifest, err := rec.Start("Live and mixed", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	stopped, err := rec.Stop(manifest.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var channels []string
+	for _, ch := range stopped.Channels {
+		channels = append(channels, ch.Channel)
+	}
+	slices.Sort(channels)
+	if strings.Join(channels, ",") != "/live,/mixed" {
+		t.Fatalf("recorded channels = %v, want /live and /mixed", channels)
 	}
 }
