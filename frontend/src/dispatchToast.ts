@@ -23,5 +23,5 @@ export function reportDispatch(result: SocketDispatchResult, channel: string) {
 /** Explains a failed template dispatch, naming the variables still missing. */
 export function templateDispatchError(err: unknown): string {
   const missing = err instanceof ApiError ? (err.body as { missing_variables?: string[] } | undefined)?.missing_variables : undefined
-  return missing?.length ? `Fill in ${missing.join(', ')} first` : `Template dispatch failed: ${errorMessage(err)}`
+  return missing?.length ? `Fill in ${missing.join(', ')} first` : `Send failed: ${errorMessage(err)}`
 }

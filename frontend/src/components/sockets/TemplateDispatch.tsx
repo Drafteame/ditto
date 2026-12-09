@@ -67,14 +67,14 @@ export function TemplateDispatch() {
   return (
     <section className="socket-templates">
       <div className="socket-templates-head">
-        <div className="panel-label">Templates</div>
-        <button type="button" className="btn icon ghost" onClick={onRefreshTemplates} disabled={templatesLoading} aria-label="Refresh templates">
+        <div className="panel-label">Saved events</div>
+        <button type="button" className="btn icon ghost" onClick={onRefreshTemplates} disabled={templatesLoading} aria-label="Refresh saved events">
           <Refresh size={14} />
         </button>
       </div>
       {templatesError && <div className="socket-error">{templatesError}</div>}
       {templates.length === 0 ? (
-        <div className="socket-empty compact">Saved templates will appear here.</div>
+        <div className="socket-empty compact">Saved events will appear here.</div>
       ) : (
         <div className="quick-template-list">
           {templates.map(template => (

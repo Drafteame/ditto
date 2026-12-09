@@ -25,11 +25,11 @@ export function RealtimeTabs() {
         <span className="c" title={`${connectedClientCount} connected`}>{connectedClientCount}</span>
       </button>
       <button type="button" {...tab('templates')}>
-        Event Templates
+        Saved events
         <span className="c">{eventTemplateCount}</span>
       </button>
       <button type="button" {...tab('sequences')}>
-        Sequences
+        Timelines
         <span className="c">{sequenceCount}</span>
       </button>
       <button type="button" {...tab('recordings')}>

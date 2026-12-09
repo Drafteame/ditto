@@ -1,21 +1,19 @@
 import { memo, useMemo, useState } from 'react'
-import type { EventTemplate, EventTemplateVariable, SchemaTypeDescriptor } from '../types'
+import type { EventTemplate, EventTemplateVariable } from '../types'
 import { Braces, Edit, Plus, Refresh, Send, Trash, X } from './icons'
 import { useConfirm } from './ConfirmDialog'
-import { useSocketStore, buildAdapterOptions } from '../stores/useSocketStore'
 import { detectTemplateVariables, isBuiltinVariable } from '../templateVars'
 import { showToast } from '../stores/useToastStore'
 import { useShallow } from 'zustand/react/shallow'
 import { useEventTemplateStore } from '../stores/useEventTemplateStore'
-import { useSchemaStore } from '../stores/useSchemaStore'
 import { Modal } from './Modal'
 import { errorMessage } from '../errors'
 import { draftFromTemplate, type TemplateDraft } from '../templateDraft'
 import { sendTemplate } from '../actions'
+import { EventForm } from './EventForm'
 
 
 export const EventTemplatesPanel = memo(function EventTemplatesPanel() {
-  const schemaTypes = useSchemaStore(state => state.types)
   const { templates, loading, error, onRefresh, onSave, onDelete, draft, setDraft } = useEventTemplateStore(useShallow(state => ({
     templates: state.templates,
     loading: state.loading,
@@ -30,7 +28,7 @@ export const EventTemplatesPanel = memo(function EventTemplatesPanel() {
 
   async function handleDelete(template: EventTemplate) {
     const ok = await confirm({
-      title: 'Delete template?',
+      title: 'Delete saved event?',
       message: (
         <>
           <code className="font-mono text-fg-0">{template.name}</code> will be removed from disk.
@@ -42,7 +40,7 @@ export const EventTemplatesPanel = memo(function EventTemplatesPanel() {
     if (!ok) return
     try {
       await onDelete(template.id)
-      showToast('Template deleted')
+      showToast('Saved event deleted')
     } catch (err) {
       showToast(`Delete failed: ${errorMessage(err)}`, 'warn')
     }
@@ -53,10 +51,10 @@ export const EventTemplatesPanel = memo(function EventTemplatesPanel() {
       <div className="socket-head">
         <div className="socket-title">
           <Braces />
-          <span>Event Templates</span>
+          <span>Saved events</span>
           <span className="socket-count">{templates.length}</span>
         </div>
-        <div className="socket-url">Reusable parameterized dispatches</div>
+        <div className="socket-url">Events to send again, with {'{{variables}}'} filled in when sent</div>
         <button type="button" className="btn ghost" onClick={onRefresh} disabled={loading}>
           <Refresh /> Refresh
         </button>
@@ -68,7 +66,7 @@ export const EventTemplatesPanel = memo(function EventTemplatesPanel() {
       <div className="template-list">
         {error && <div className="socket-error">{error}</div>}
         {templates.length === 0 ? (
-          <div className="socket-empty">No event templates yet.</div>
+          <div className="socket-empty">No saved events yet. Save one from Manual dispatch or the socket log inspector, or create it here.</div>
         ) : (
           templates.map(template => (
             <div key={template.id} className="template-row">
@@ -83,7 +81,7 @@ export const EventTemplatesPanel = memo(function EventTemplatesPanel() {
                 <span>{template.type_name || 'Raw JSON'}</span>
               </div>
               <div className="template-actions">
-                <button type="button" className="btn ghost" onClick={() => void sendTemplate(template)} title="Send to the template's channel; asks for variables that have no default">
+                <button type="button" className="btn ghost" onClick={() => void sendTemplate(template)} title="Send to its channel; asks for variables that have no default">
                   <Send size={14} /> Send
                 </button>
                 <button type="button" className="btn icon ghost" onClick={() => setDraft(draftFromTemplate(template))} aria-label={`Edit ${template.name}`}>
@@ -101,12 +99,11 @@ export const EventTemplatesPanel = memo(function EventTemplatesPanel() {
       {draft && (
         <TemplateEditorModal
           draft={draft}
-          schemaTypes={schemaTypes}
           onClose={() => setDraft(null)}
           onSave={async (next) => {
             await onSave(next, draft.id)
             setDraft(null)
-            showToast(draft.id ? 'Template updated' : 'Template created')
+            showToast(draft.id ? 'Saved event updated' : 'Event saved')
           }}
         />
       )}
@@ -116,20 +113,16 @@ export const EventTemplatesPanel = memo(function EventTemplatesPanel() {
 
 function TemplateEditorModal({
   draft,
-  schemaTypes,
   onClose,
   onSave,
 }: {
   draft: TemplateDraft
-  schemaTypes: SchemaTypeDescriptor[]
   onClose: () => void
   onSave: (template: Partial<EventTemplate>) => Promise<void>
 }) {
   const [state, setState] = useState(draft)
   const [saving, setSaving] = useState(false)
   const [jsonError, setJsonError] = useState('')
-  const adapterProfiles = useSocketStore(store => store.adapterProfiles)
-  const adapterOptions = useMemo(() => buildAdapterOptions(adapterProfiles), [adapterProfiles])
 
   const detectedVariables = useMemo(() => detectTemplateVariables(state.payload), [state.payload])
 
@@ -206,10 +199,10 @@ function TemplateEditorModal({
   }
 
   return (
-    <Modal label={draft.id ? 'Edit template' : 'New template'} onClose={onClose} className="template-modal">
+    <Modal label={draft.id ? 'Edit saved event' : 'New saved event'} onClose={onClose} className="template-modal">
         <div className="modal-head">
           <div>
-            <h2>{draft.id ? 'Edit Template' : 'New Template'}</h2>
+            <h2>{draft.id ? 'Edit saved event' : 'New saved event'}</h2>
             <div className="sub">{draft.id ?? 'Stored in event_templates/'}</div>
           </div>
           <button type="button" className="btn icon ghost ml-auto" onClick={onClose} aria-label="Close">
@@ -223,41 +216,11 @@ function TemplateEditorModal({
               <input className="input" value={state.name} onChange={e => setState({ ...state, name: e.target.value })} />
             </label>
             <label>
-              <span>Channel</span>
-              <input className="input" value={state.channel} onChange={e => setState({ ...state, channel: e.target.value })} placeholder="/events/tickets" />
-            </label>
-            <label>
-              <span>Adapter</span>
-              <select className="select" value={state.adapter} onChange={e => setState({ ...state, adapter: e.target.value })}>
-                <option value="">Client default</option>
-                {adapterOptions.map(option => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>Payload type</span>
-              <select className="select" value={state.type_name} onChange={e => setState({ ...state, type_name: e.target.value })}>
-                <option value="">Raw JSON</option>
-                {schemaTypes.map(type => (
-                  <option key={type.full_name} value={type.full_name}>{type.full_name}</option>
-                ))}
-              </select>
+              <span>Description</span>
+              <input className="input" value={state.description} onChange={e => setState({ ...state, description: e.target.value })} />
             </label>
           </div>
-          <label className="template-description">
-            <span>Description</span>
-            <input className="input" value={state.description} onChange={e => setState({ ...state, description: e.target.value })} />
-          </label>
-          <label className="socket-json-label">
-            <span>Payload JSON</span>
-            <textarea
-              className="socket-json template-json"
-              value={state.payload}
-              spellCheck={false}
-              onChange={e => setState({ ...state, payload: e.target.value })}
-            />
-          </label>
+          <EventForm value={state} onChange={patch => setState(current => ({ ...current, ...patch }))} />
           <div className="template-vars-head">
             <div className="panel-label">Variables</div>
             <button type="button" className="btn ghost" onClick={addDetectedVariables}>

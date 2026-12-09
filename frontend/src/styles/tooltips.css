@@ -62,3 +62,14 @@
 [data-tip-side='left']:focus-visible::after {
   transform: translateY(-50%) translateX(0);
 }
+/* Buttons at the window's right edge: the tooltip ends at the button
+   instead of centring on it, so it never sticks out of the window. */
+[data-tip-align='end']::after {
+  left: auto;
+  right: 0;
+  transform: translateY(4px);
+}
+[data-tip-align='end']:hover::after,
+[data-tip-align='end']:focus-visible::after {
+  transform: translateY(0);
+}

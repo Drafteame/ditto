@@ -2,7 +2,8 @@
 
 Event templates are reusable WebSocket dispatch artifacts stored as JSON files
 under Ditto's `event_templates/` data directory. They are designed to be copied
-into `.dittopack` bundles as `event_templates/<id>.json`.
+into `.dittopack` bundles as `event_templates/<id>.json`. The app shows them as
+**Saved events**.
 
 ## File Shape
 

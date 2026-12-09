@@ -18,7 +18,6 @@ export const SocketsPanel = memo(function SocketsPanel() {
   const onRefresh = useSocketStore(state => state.loadClients)
   const setConnectOpen = useAppUiStore(state => state.setConnectOpen)
   const channelModes = useChannelModeStore(state => state.modes)
-  const [channel, setChannel] = useState('')
   const [schemaModalOpen, setSchemaModalOpen] = useState(false)
 
   const subscribedChannels = useMemo(() => {
@@ -58,7 +57,7 @@ export const SocketsPanel = memo(function SocketsPanel() {
         <ConnectedApps clients={clients} onShowConnect={() => setConnectOpen(true)} />
         <div className="socket-grid">
           <ChannelModes channels={visibleChannels} />
-          <ManualDispatch channel={channel} onChannelChange={setChannel} visibleChannels={visibleChannels} />
+          <ManualDispatch visibleChannels={visibleChannels} />
           <TemplateDispatch />
         </div>
         <SocketLog />

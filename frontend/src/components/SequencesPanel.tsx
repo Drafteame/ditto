@@ -1,17 +1,17 @@
 import { memo, useMemo, useState } from 'react'
-import type { EventSequence, EventSequenceStep, EventTemplate, SchemaTypeDescriptor } from '../types'
+import type { EventSequence, EventSequenceStep, EventTemplate } from '../types'
 import { Edit, Grip, Plus, Refresh, Sequence, Trash, X } from './icons'
 import { useConfirm } from './ConfirmDialog'
 import { SequencePlayerView } from './SequencePlayerView'
-import { useSocketStore, buildAdapterOptions } from '../stores/useSocketStore'
 import { showToast } from '../stores/useToastStore'
 import { useShallow } from 'zustand/react/shallow'
 import { useEventTemplateStore } from '../stores/useEventTemplateStore'
-import { useSchemaStore } from '../stores/useSchemaStore'
 import { useSequenceStore, sequenceErrorMessage } from '../stores/useSequenceStore'
 import { Modal } from './Modal'
 import { errorMessage } from '../errors'
 import { sequenceVariables } from '../templateDraft'
+import { EventForm } from './EventForm'
+import { JsonEditor } from './JsonEditor'
 
 interface StepDraft {
   id?: string
@@ -74,7 +74,6 @@ function draftFromSequence(sequence?: EventSequence): SequenceDraft {
 
 export const SequencesPanel = memo(function SequencesPanel() {
   const templates = useEventTemplateStore(state => state.templates)
-  const schemaTypes = useSchemaStore(state => state.types)
   const { sequences, playerStates, waitingEvents, loading, error } = useSequenceStore(useShallow(state => ({
     sequences: state.sequences,
     playerStates: state.playerStates,
@@ -105,7 +104,7 @@ export const SequencesPanel = memo(function SequencesPanel() {
 
   async function handleDelete(sequence: EventSequence) {
     const ok = await confirm({
-      title: 'Delete sequence?',
+      title: 'Delete timeline?',
       message: <><code className="font-mono text-fg-0">{sequence.name}</code> will be removed from disk.</>,
       confirmLabel: 'Delete',
       danger: true,
@@ -113,7 +112,7 @@ export const SequencesPanel = memo(function SequencesPanel() {
     if (!ok) return
     try {
       await onDelete(sequence.id)
-      showToast('Sequence deleted')
+      showToast('Timeline deleted')
     } catch (err) {
       showToast(`Delete failed: ${sequenceErrorMessage(err)}`, 'warn')
     }
@@ -124,10 +123,10 @@ export const SequencesPanel = memo(function SequencesPanel() {
       <div className="socket-head">
         <div className="socket-title">
           <Sequence />
-          <span>Sequences</span>
+          <span>Timelines</span>
           <span className="socket-count">{sequences.length}</span>
         </div>
-        <div className="socket-url">Timed WebSocket timelines</div>
+        <div className="socket-url">Saved or inline events sent one after another, with delays</div>
         <button type="button" className="btn ghost" onClick={onRefresh} disabled={loading}>
           <Refresh /> Refresh
         </button>
@@ -140,7 +139,7 @@ export const SequencesPanel = memo(function SequencesPanel() {
         <div className="template-list">
           {error && <div className="socket-error">{error}</div>}
           {sequences.length === 0 ? (
-            <div className="socket-empty">No event sequences yet.</div>
+            <div className="socket-empty">No timelines yet.</div>
           ) : sequences.map(sequence => (
             <div key={sequence.id} className={`template-row ${selectedSequence?.id === sequence.id ? 'active-row' : ''}`}>
               <div className="template-main">
@@ -180,7 +179,7 @@ export const SequencesPanel = memo(function SequencesPanel() {
             onSpeed={(speed) => onSpeed(selectedSequence.id, speed)}
           />
         ) : (
-          <div className="sequence-player socket-empty">Create a sequence to open the player.</div>
+          <div className="sequence-player socket-empty">Create a timeline to open the player.</div>
         )}
       </div>
 
@@ -188,13 +187,12 @@ export const SequencesPanel = memo(function SequencesPanel() {
         <SequenceEditorModal
           draft={draft}
           templates={templates}
-          schemaTypes={schemaTypes}
           onClose={() => setDraft(null)}
           onSave={async (sequence) => {
             const saved = await onSave(sequence, draft.id)
             setDraft(null)
             setOpenPlayerId(saved.id)
-            showToast(draft.id ? 'Sequence updated' : 'Sequence created')
+            showToast(draft.id ? 'Timeline updated' : 'Timeline created')
           }}
         />
       )}
@@ -205,13 +203,11 @@ export const SequencesPanel = memo(function SequencesPanel() {
 function SequenceEditorModal({
   draft,
   templates,
-  schemaTypes,
   onClose,
   onSave,
 }: {
   draft: SequenceDraft
   templates: EventTemplate[]
-  schemaTypes: SchemaTypeDescriptor[]
   onClose: () => void
   onSave: (sequence: Partial<EventSequence>) => Promise<void>
 }) {
@@ -219,8 +215,8 @@ function SequenceEditorModal({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [dragIndex, setDragIndex] = useState<number | null>(null)
-  const adapterProfiles = useSocketStore(store => store.adapterProfiles)
-  const adapterOptions = useMemo(() => buildAdapterOptions(adapterProfiles), [adapterProfiles])
+  // The step whose event form is shown; a new sequence opens its first step.
+  const [openStep, setOpenStep] = useState<number | null>(draft.id ? null : 0)
 
   function updateStep(index: number, patch: Partial<StepDraft>) {
     setState(current => ({
@@ -234,14 +230,17 @@ function SequenceEditorModal({
       ...current,
       steps: [...current.steps, { name: '', delay_ms: 0, template_ref: '', channel: '', adapter: '', type_name: '', payload: DEFAULT_PAYLOAD, vars_override: '{}' }],
     }))
+    setOpenStep(state.steps.length)
   }
 
   function removeStep(index: number) {
     setState(current => ({ ...current, steps: current.steps.filter((_, i) => i !== index) }))
+    setOpenStep(null)
   }
 
   function moveStep(from: number, to: number) {
     if (from === to) return
+    setOpenStep(null)
     setState(current => {
       const steps = [...current.steps]
       const [item] = steps.splice(from, 1)
@@ -263,11 +262,11 @@ function SequenceEditorModal({
     try {
       vars = JSON.parse(state.vars || '{}')
     } catch (err) {
-      setError(`Invalid sequence vars JSON: ${errorMessage(err)}`)
+      setError(`Invalid variables JSON: ${errorMessage(err)}`)
       return
     }
     if (!isPlainObject(vars)) {
-      setError('Sequence vars must be a JSON object')
+      setError('Variables must be a JSON object')
       return
     }
     const steps: EventSequenceStep[] = []
@@ -291,7 +290,7 @@ function SequenceEditorModal({
         return
       }
       if (!step.template_ref && (!step.channel.trim() || payload === undefined)) {
-        setError(`Step ${index + 1} needs a template or channel + payload`)
+        setError(`Step ${index + 1} needs a saved event, or a channel and payload`)
         return
       }
       steps.push({
@@ -324,10 +323,10 @@ function SequenceEditorModal({
   }
 
   return (
-    <Modal label={draft.id ? 'Edit sequence' : 'New sequence'} onClose={onClose} className="sequence-modal">
+    <Modal label={draft.id ? 'Edit timeline' : 'New timeline'} onClose={onClose} className="sequence-modal">
         <div className="modal-head">
           <div>
-            <h2>{draft.id ? 'Edit Sequence' : 'New Sequence'}</h2>
+            <h2>{draft.id ? 'Edit timeline' : 'New timeline'}</h2>
             <div className="sub">{draft.id ?? 'Stored in sequences/'}</div>
           </div>
           <button type="button" className="btn icon ghost ml-auto" onClick={onClose} aria-label="Close">
@@ -340,45 +339,61 @@ function SequenceEditorModal({
             <label><span>On end</span><select className="select" value={state.on_end} onChange={e => setState({ ...state, on_end: e.target.value as SequenceDraft['on_end'] })}><option value="stay">Stay</option><option value="reset">Reset</option><option value="loop">Loop</option></select></label>
           </div>
           <label className="template-description"><span>Description</span><input className="input" value={state.description} onChange={e => setState({ ...state, description: e.target.value })} /></label>
-          <label className="template-json"><span>Sequence vars</span><textarea className="socket-json seq-vars" value={state.vars} onChange={e => setState({ ...state, vars: e.target.value })} /></label>
+          <div className="socket-json-label compact-json">
+            <label htmlFor="sequence-vars">Variables (shared by every step)</label>
+            <JsonEditor id="sequence-vars" value={state.vars} onChange={vars => setState({ ...state, vars })} />
+          </div>
           <div className="template-vars-head">
             <div className="panel-label">Steps</div>
             <button type="button" className="btn ghost" onClick={addStep}><Plus /> Add step</button>
           </div>
           <div className="sequence-step-list">
-            {state.steps.map((step, index) => (
-              <div
-                key={`${step.id || 'new'}-${index}`}
-                className="sequence-step-row"
-                draggable
-                onDragStart={() => setDragIndex(index)}
-                onDragOver={e => e.preventDefault()}
-                onDrop={() => { if (dragIndex !== null) moveStep(dragIndex, index); setDragIndex(null) }}
-              >
-                <Grip className="drag-grip" />
-                <div className="step-index">{index + 1}</div>
-                <input className="input" value={step.name} onChange={e => updateStep(index, { name: e.target.value })} placeholder="Step name" />
-                <input className="input" type="number" min="0" value={step.delay_ms} onChange={e => updateStep(index, { delay_ms: Number(e.target.value) })} title="Delay before dispatch in ms" />
-                <select className="select" value={step.template_ref} onChange={e => updateStep(index, { template_ref: e.target.value })}>
-                  <option value="">Inline</option>
-                  {templates.map(template => <option key={template.id} value={template.id}>{template.name}</option>)}
-                </select>
-                <input className="input" value={step.channel} onChange={e => updateStep(index, { channel: e.target.value })} placeholder="channel override" />
-                <select className="select" value={step.adapter} onChange={e => updateStep(index, { adapter: e.target.value })}>
-                  <option value="">Default</option>
-                  {adapterOptions.map(option => (
-                    <option key={option.value} value={option.value}>{option.label}</option>
-                  ))}
-                </select>
-                <select className="select" value={step.type_name} onChange={e => updateStep(index, { type_name: e.target.value })}>
-                  <option value="">Raw JSON</option>
-                  {schemaTypes.map(type => <option key={type.full_name} value={type.full_name}>{type.full_name}</option>)}
-                </select>
-                <textarea className="socket-json step-json" value={step.payload} onChange={e => updateStep(index, { payload: e.target.value })} placeholder="payload override" />
-                <textarea className="socket-json step-json" value={step.vars_override} onChange={e => updateStep(index, { vars_override: e.target.value })} placeholder="vars override" />
-                <button type="button" className="btn icon ghost danger" onClick={() => removeStep(index)} aria-label={`Remove step ${index + 1}`}><Trash size={14} /></button>
-              </div>
-            ))}
+            {state.steps.map((step, index) => {
+              const template = templates.find(item => item.id === step.template_ref)
+              const open = openStep === index
+              return (
+                <div
+                  key={`${step.id || 'new'}-${index}`}
+                  className={`sequence-step${open ? ' open' : ''}`}
+                  draggable={!open}
+                  onDragStart={() => setDragIndex(index)}
+                  onDragOver={e => e.preventDefault()}
+                  onDrop={() => { if (dragIndex !== null) moveStep(dragIndex, index); setDragIndex(null) }}
+                >
+                  <div className="sequence-step-head">
+                    <Grip className="drag-grip" />
+                    <div className="step-index">{index + 1}</div>
+                    <input className="input" value={step.name} onChange={e => updateStep(index, { name: e.target.value })} placeholder="Step name" aria-label={`Step ${index + 1} name`} />
+                    <label className="step-delay" title="Wait before sending, in milliseconds">
+                      <input className="input" type="number" min="0" value={step.delay_ms} onChange={e => updateStep(index, { delay_ms: Number(e.target.value) })} aria-label={`Step ${index + 1} delay in ms`} />
+                      <span>ms</span>
+                    </label>
+                    <select className="select" value={step.template_ref} onChange={e => updateStep(index, { template_ref: e.target.value })} aria-label={`Step ${index + 1} event`}>
+                      <option value="">Inline event</option>
+                      {templates.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                    </select>
+                    <span className="step-summary" title={step.channel || template?.channel}>{step.channel || template?.channel || 'no channel yet'}</span>
+                    <button type="button" className="btn ghost" onClick={() => setOpenStep(open ? null : index)} aria-expanded={open}>
+                      {open ? 'Done' : 'Edit event'}
+                    </button>
+                    <button type="button" className="btn icon ghost danger" onClick={() => removeStep(index)} aria-label={`Remove step ${index + 1}`}><Trash size={14} /></button>
+                  </div>
+                  {open && (
+                    <div className="sequence-step-body">
+                      <EventForm
+                        value={step}
+                        onChange={patch => updateStep(index, patch)}
+                        inheritLabel={template ? 'From saved event' : undefined}
+                      />
+                      <div className="socket-json-label compact-json">
+                        <label htmlFor={`step-${index}-vars`}>Variables for this step</label>
+                        <JsonEditor id={`step-${index}-vars`} value={step.vars_override} onChange={vars_override => updateStep(index, { vars_override })} />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )
+            })}
           </div>
           {error && <div className="socket-error">{error}</div>}
         </div>

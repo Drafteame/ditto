@@ -2,7 +2,8 @@
 
 Event sequences are timed WebSocket timelines stored as JSON files under
 Ditto's `sequences/` data directory. They are designed to be copied into
-`.dittopack` bundles as `sequences/<id>.json`.
+`.dittopack` bundles as `sequences/<id>.json`. The app shows them as
+**Timelines**, which keeps them apart from HTTP mock response sequences.
 
 ## File Shape
 

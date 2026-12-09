@@ -90,7 +90,7 @@ export function SocketEventInspector({ entry }: { entry: SocketEvent }) {
   return <>
     {copy && <div className="socket-inspector-actions">
       <button type="button" className="btn ghost" onClick={() => void resendSocketEvent(copy)} title={`Send this payload to ${copy.channel} again`}><Send /> Resend</button>
-      <button type="button" className="btn ghost" onClick={() => saveAsTemplate(copy)} title="Open it as a new event template"><Bookmark /> Save as template</button>
+      <button type="button" className="btn ghost" onClick={() => saveAsTemplate(copy)} title="Open it as a new saved event"><Bookmark /> Save event</button>
     </div>}
     <div className="tabs">{tabs.map(name => <button type="button" key={name} className={tab === name ? 'active' : ''} onClick={() => setTab(name)}>{name[0].toUpperCase() + name.slice(1)}</button>)}</div>
     <div className="drawer-body socket-inspector-body">
@@ -162,7 +162,7 @@ export function SocketEventInspector({ entry }: { entry: SocketEvent }) {
 }
 
 /**
- * The payload an event carried, for Resend and Save as template: events Ditto
+ * The payload an event carried, for Resend and Save event: events Ditto
  * dispatched and events the real backend sent, when decoded to JSON.
  */
 function eventCopy(entry: SocketEvent): SocketEventCopy | null {
