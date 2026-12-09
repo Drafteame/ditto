@@ -66,9 +66,9 @@ export function ManualDispatch({ visibleChannels }: ManualDispatchProps) {
             const parsed = parsedEvent()
             if (parsed) saveAsTemplate(parsed)
           }}
-          title="Keep this event as a reusable template"
+          title="Keep this event in Saved events to send it again"
         >
-          <Bookmark /> Save as template
+          <Bookmark /> Save event
         </button>
         <button type="button" className="btn primary" onClick={handleDispatch} disabled={dispatching}>
           <Send /> Dispatch

@@ -104,7 +104,7 @@ export const SequencesPanel = memo(function SequencesPanel() {
 
   async function handleDelete(sequence: EventSequence) {
     const ok = await confirm({
-      title: 'Delete sequence?',
+      title: 'Delete timeline?',
       message: <><code className="font-mono text-fg-0">{sequence.name}</code> will be removed from disk.</>,
       confirmLabel: 'Delete',
       danger: true,
@@ -112,7 +112,7 @@ export const SequencesPanel = memo(function SequencesPanel() {
     if (!ok) return
     try {
       await onDelete(sequence.id)
-      showToast('Sequence deleted')
+      showToast('Timeline deleted')
     } catch (err) {
       showToast(`Delete failed: ${sequenceErrorMessage(err)}`, 'warn')
     }
@@ -123,10 +123,10 @@ export const SequencesPanel = memo(function SequencesPanel() {
       <div className="socket-head">
         <div className="socket-title">
           <Sequence />
-          <span>Sequences</span>
+          <span>Timelines</span>
           <span className="socket-count">{sequences.length}</span>
         </div>
-        <div className="socket-url">Timed WebSocket timelines</div>
+        <div className="socket-url">Saved or inline events sent one after another, with delays</div>
         <button type="button" className="btn ghost" onClick={onRefresh} disabled={loading}>
           <Refresh /> Refresh
         </button>
@@ -139,7 +139,7 @@ export const SequencesPanel = memo(function SequencesPanel() {
         <div className="template-list">
           {error && <div className="socket-error">{error}</div>}
           {sequences.length === 0 ? (
-            <div className="socket-empty">No event sequences yet.</div>
+            <div className="socket-empty">No timelines yet.</div>
           ) : sequences.map(sequence => (
             <div key={sequence.id} className={`template-row ${selectedSequence?.id === sequence.id ? 'active-row' : ''}`}>
               <div className="template-main">
@@ -179,7 +179,7 @@ export const SequencesPanel = memo(function SequencesPanel() {
             onSpeed={(speed) => onSpeed(selectedSequence.id, speed)}
           />
         ) : (
-          <div className="sequence-player socket-empty">Create a sequence to open the player.</div>
+          <div className="sequence-player socket-empty">Create a timeline to open the player.</div>
         )}
       </div>
 
@@ -192,7 +192,7 @@ export const SequencesPanel = memo(function SequencesPanel() {
             const saved = await onSave(sequence, draft.id)
             setDraft(null)
             setOpenPlayerId(saved.id)
-            showToast(draft.id ? 'Sequence updated' : 'Sequence created')
+            showToast(draft.id ? 'Timeline updated' : 'Timeline created')
           }}
         />
       )}
@@ -262,11 +262,11 @@ function SequenceEditorModal({
     try {
       vars = JSON.parse(state.vars || '{}')
     } catch (err) {
-      setError(`Invalid sequence vars JSON: ${errorMessage(err)}`)
+      setError(`Invalid variables JSON: ${errorMessage(err)}`)
       return
     }
     if (!isPlainObject(vars)) {
-      setError('Sequence vars must be a JSON object')
+      setError('Variables must be a JSON object')
       return
     }
     const steps: EventSequenceStep[] = []
@@ -290,7 +290,7 @@ function SequenceEditorModal({
         return
       }
       if (!step.template_ref && (!step.channel.trim() || payload === undefined)) {
-        setError(`Step ${index + 1} needs a template or channel + payload`)
+        setError(`Step ${index + 1} needs a saved event, or a channel and payload`)
         return
       }
       steps.push({
@@ -323,10 +323,10 @@ function SequenceEditorModal({
   }
 
   return (
-    <Modal label={draft.id ? 'Edit sequence' : 'New sequence'} onClose={onClose} className="sequence-modal">
+    <Modal label={draft.id ? 'Edit timeline' : 'New timeline'} onClose={onClose} className="sequence-modal">
         <div className="modal-head">
           <div>
-            <h2>{draft.id ? 'Edit Sequence' : 'New Sequence'}</h2>
+            <h2>{draft.id ? 'Edit timeline' : 'New timeline'}</h2>
             <div className="sub">{draft.id ?? 'Stored in sequences/'}</div>
           </div>
           <button type="button" className="btn icon ghost ml-auto" onClick={onClose} aria-label="Close">
@@ -368,7 +368,7 @@ function SequenceEditorModal({
                       <input className="input" type="number" min="0" value={step.delay_ms} onChange={e => updateStep(index, { delay_ms: Number(e.target.value) })} aria-label={`Step ${index + 1} delay in ms`} />
                       <span>ms</span>
                     </label>
-                    <select className="select" value={step.template_ref} onChange={e => updateStep(index, { template_ref: e.target.value })} aria-label={`Step ${index + 1} template`}>
+                    <select className="select" value={step.template_ref} onChange={e => updateStep(index, { template_ref: e.target.value })} aria-label={`Step ${index + 1} event`}>
                       <option value="">Inline event</option>
                       {templates.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                     </select>
@@ -383,7 +383,7 @@ function SequenceEditorModal({
                       <EventForm
                         value={step}
                         onChange={patch => updateStep(index, patch)}
-                        inheritLabel={template ? 'From template' : undefined}
+                        inheritLabel={template ? 'From saved event' : undefined}
                       />
                       <div className="socket-json-label compact-json">
                         <label htmlFor={`step-${index}-vars`}>Variables for this step</label>

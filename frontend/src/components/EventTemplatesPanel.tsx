@@ -28,7 +28,7 @@ export const EventTemplatesPanel = memo(function EventTemplatesPanel() {
 
   async function handleDelete(template: EventTemplate) {
     const ok = await confirm({
-      title: 'Delete template?',
+      title: 'Delete saved event?',
       message: (
         <>
           <code className="font-mono text-fg-0">{template.name}</code> will be removed from disk.
@@ -40,7 +40,7 @@ export const EventTemplatesPanel = memo(function EventTemplatesPanel() {
     if (!ok) return
     try {
       await onDelete(template.id)
-      showToast('Template deleted')
+      showToast('Saved event deleted')
     } catch (err) {
       showToast(`Delete failed: ${errorMessage(err)}`, 'warn')
     }
@@ -51,10 +51,10 @@ export const EventTemplatesPanel = memo(function EventTemplatesPanel() {
       <div className="socket-head">
         <div className="socket-title">
           <Braces />
-          <span>Event Templates</span>
+          <span>Saved events</span>
           <span className="socket-count">{templates.length}</span>
         </div>
-        <div className="socket-url">Reusable parameterized dispatches</div>
+        <div className="socket-url">Events to send again, with {'{{variables}}'} filled in when sent</div>
         <button type="button" className="btn ghost" onClick={onRefresh} disabled={loading}>
           <Refresh /> Refresh
         </button>
@@ -66,7 +66,7 @@ export const EventTemplatesPanel = memo(function EventTemplatesPanel() {
       <div className="template-list">
         {error && <div className="socket-error">{error}</div>}
         {templates.length === 0 ? (
-          <div className="socket-empty">No event templates yet.</div>
+          <div className="socket-empty">No saved events yet. Save one from Manual dispatch or the socket log inspector, or create it here.</div>
         ) : (
           templates.map(template => (
             <div key={template.id} className="template-row">
@@ -81,7 +81,7 @@ export const EventTemplatesPanel = memo(function EventTemplatesPanel() {
                 <span>{template.type_name || 'Raw JSON'}</span>
               </div>
               <div className="template-actions">
-                <button type="button" className="btn ghost" onClick={() => void sendTemplate(template)} title="Send to the template's channel; asks for variables that have no default">
+                <button type="button" className="btn ghost" onClick={() => void sendTemplate(template)} title="Send to its channel; asks for variables that have no default">
                   <Send size={14} /> Send
                 </button>
                 <button type="button" className="btn icon ghost" onClick={() => setDraft(draftFromTemplate(template))} aria-label={`Edit ${template.name}`}>
@@ -103,7 +103,7 @@ export const EventTemplatesPanel = memo(function EventTemplatesPanel() {
           onSave={async (next) => {
             await onSave(next, draft.id)
             setDraft(null)
-            showToast(draft.id ? 'Template updated' : 'Template created')
+            showToast(draft.id ? 'Saved event updated' : 'Event saved')
           }}
         />
       )}
@@ -199,10 +199,10 @@ function TemplateEditorModal({
   }
 
   return (
-    <Modal label={draft.id ? 'Edit template' : 'New template'} onClose={onClose} className="template-modal">
+    <Modal label={draft.id ? 'Edit saved event' : 'New saved event'} onClose={onClose} className="template-modal">
         <div className="modal-head">
           <div>
-            <h2>{draft.id ? 'Edit Template' : 'New Template'}</h2>
+            <h2>{draft.id ? 'Edit saved event' : 'New saved event'}</h2>
             <div className="sub">{draft.id ?? 'Stored in event_templates/'}</div>
           </div>
           <button type="button" className="btn icon ghost ml-auto" onClick={onClose} aria-label="Close">
