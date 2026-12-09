@@ -1,10 +1,12 @@
 import { memo, useState, useEffect, useCallback, useMemo } from 'react'
 import type { LogEvent } from '../types'
 import { statusClass } from '../status'
-import { Bookmark, Clock, Edit, Plus } from './icons'
+import { Bookmark, Clock, Edit, Plus, Trash } from './icons'
 import { formatLocalTimestamp } from '../time'
 import { useVirtualList } from '../hooks/useVirtualList'
-import { createMockForRequest, editMock, openLogEntry, saveLogEntryAsMock } from '../actions'
+import { clearLog, createMockForRequest, editMock, openLogEntry, saveLogEntryAsMock } from '../actions'
+import { isHttpEvent } from '../logStream'
+import { useAppUiStore } from '../stores/useAppUiStore'
 import { findMockSavedFrom } from '../mockDraft'
 import { useLogStore } from '../stores/useLogStore'
 import { useMockStore } from '../stores/useMockStore'
@@ -12,12 +14,14 @@ import { useMockStore } from '../stores/useMockStore'
 export const LOG_SEARCH_INPUT_ID = 'log-search-input'
 
 
-type FilterType = 'ALL' | 'MOCK' | 'PROXY' | 'MISS' | 'SOCKET'
+type FilterType = 'ALL' | 'MOCK' | 'PROXY' | 'MISS'
 
-const FILTERS: FilterType[] = ['ALL', 'MOCK', 'PROXY', 'MISS', 'SOCKET']
+const FILTERS: FilterType[] = ['ALL', 'MOCK', 'PROXY', 'MISS']
 
+/** The HTTP area's request log: MOCK, PROXY and MISS requests. Socket events live in Realtime. */
 export const LogPanel = memo(function LogPanel() {
-  const entries = useLogStore(state => state.logEntries)
+  const allEntries = useLogStore(state => state.logEntries)
+  const entries = useMemo(() => allEntries.filter(isHttpEvent), [allEntries])
   const selectedId = useLogStore(state => state.selectedLogId)
   const serverInfo = useMockStore(state => state.serverInfo)
   const mocks = useMockStore(state => state.mocks)
@@ -28,7 +32,7 @@ export const LogPanel = memo(function LogPanel() {
   const [autoScroll, setAutoScroll] = useState(true)
 
   const counts = useMemo(() => {
-    const c = { ALL: entries.length, MOCK: 0, PROXY: 0, MISS: 0, SOCKET: 0 } as Record<FilterType, number>
+    const c = { ALL: entries.length, MOCK: 0, PROXY: 0, MISS: 0 } as Record<FilterType, number>
     entries.forEach(e => {
       c[e.type as FilterType] = (c[e.type as FilterType] || 0) + 1
     })
@@ -123,6 +127,17 @@ export const LogPanel = memo(function LogPanel() {
           ))}
         </div>
         <div className="flex-1" />
+        <button
+          type="button"
+          onClick={() => clearLog('http')}
+          className="btn ghost"
+          data-tip="Clear the request log (⌘L)"
+          data-tip-side="left"
+          disabled={isEmpty}
+        >
+          <Trash />
+          <span className="max-md:hidden">Clear</span>
+        </button>
       </div>
 
       {showJump && (
@@ -132,21 +147,7 @@ export const LogPanel = memo(function LogPanel() {
       )}
 
       {isEmpty ? (
-        <div className="empty">
-          <div className="glyph">
-            <Clock />
-          </div>
-          <h3>Waiting for requests…</h3>
-          <p>
-            Point your app at Ditto and requests will stream in here in real time. Requests matching
-            a mock are returned instantly; everything else is forwarded to your target.
-          </p>
-          {serverInfo?.port && (
-            <div className="hint">
-              {serverInfo.https ? 'https' : 'http'}://localhost:{serverInfo.port}
-            </div>
-          )}
-        </div>
+        <GettingStarted hasTarget={!!serverInfo?.target} hasMocks={mocks.length > 0} />
       ) : (
         <div ref={listRef} onScroll={event => { handleScroll(event.currentTarget); onScroll(event) }} className="log-table">
           <div className="log-row-head">
@@ -180,6 +181,32 @@ export const LogPanel = memo(function LogPanel() {
     </section>
   )
 })
+
+/** What to do before the first request arrives, in order. */
+function GettingStarted({ hasTarget, hasMocks }: { hasTarget: boolean; hasMocks: boolean }) {
+  const setConnectOpen = useAppUiStore(state => state.setConnectOpen)
+  return (
+    <div className="empty">
+      <div className="glyph">
+        <Clock />
+      </div>
+      <h3>Waiting for requests…</h3>
+      <ol className="getting-started">
+        <li>
+          <b>Point your app at Ditto.</b> Use the{' '}
+          <button type="button" className="link" onClick={() => setConnectOpen(true)}>Connect</button>{' '}
+          URL for your emulator, simulator or device as the API base URL.
+        </li>
+        <li className={hasTarget ? 'done' : ''}>
+          <b>Set the Target URL</b> in the sidebar to your real backend, so requests without a mock still work.
+        </li>
+        <li className={hasMocks ? 'done' : ''}>
+          <b>Add mocks</b> with <i>+ New</i>, or save a real response from this log once it arrives.
+        </li>
+      </ol>
+    </div>
+  )
+}
 
 function StatusCell({ status }: { status: number }) {
   return <span className={`st ${statusClass(status)}`}>{status || '-'}</span>

@@ -62,10 +62,13 @@ func (a *API) streamLogs(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// clearLogs forgets the retained events, so a reload or a new window starts
-// with an empty log.
+// clearLogs forgets the retained events, or only those of ?kind=http or
+// ?kind=socket, so a reload or a new window starts without them.
 func (a *API) clearLogs(w http.ResponseWriter, r *http.Request) {
-	a.Bus.Clear()
+	if err := a.Bus.Clear(r.URL.Query().Get("kind")); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
 	w.WriteHeader(http.StatusNoContent)
 }
 

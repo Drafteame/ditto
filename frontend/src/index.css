@@ -15,6 +15,7 @@
 @import './styles/event-sequences.css';
 @import './styles/detail-drawer.css';
 @import './styles/sidebar-collapse-controls.css';
+@import './styles/app-shell.css';
 @import './styles/modal.css';
 @import './styles/update-banner.css';
 @import './styles/toasts.css';

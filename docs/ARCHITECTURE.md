@@ -85,7 +85,7 @@ The dashboard in `frontend/` is React 18, TypeScript (strict), zustand and Vite.
 
 | Path | Responsibility |
 |---|---|
-| `App.tsx` | Starts the initial load and the event streams, registers keyboard shortcuts, and renders the views inside `AppShell`. Every view stays mounted; only the active tab is shown. |
+| `App.tsx` | Starts the initial load and the event streams, registers keyboard shortcuts, and renders the views inside `AppShell`. The views form two areas, HTTP (the request log) and Realtime (sockets, templates, sequences, recordings), each with its own sidebar. Every view stays mounted; only the active one is shown. |
 | `api.ts` | Every dashboard API call goes through `request()`, which throws `ApiError` (status, message, parsed body) for non-2xx answers. |
 | `stores/` | One zustand store per area (`useMockStore`, `useLogStore`, `useSocketStore`, `useSequenceStore`, …). Server data lives here; mutations call the API and then the store's own load. A store's `error` is for load failures only. |
 | `actions.ts` | Plain functions for UI actions that span stores (open a log event, save it as a mock, edit a mock, close the drawer). |

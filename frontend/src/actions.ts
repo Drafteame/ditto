@@ -2,7 +2,8 @@
 // call them without receiving them as props.
 import * as api from './api'
 import { createEditMockState, createNewMockState, mockStateFromLogEntry } from './mockDraft'
-import { useAppUiStore } from './stores/useAppUiStore'
+import { areaOf, useAppUiStore } from './stores/useAppUiStore'
+import type { LogKind } from './logStream'
 import { useLogStore } from './stores/useLogStore'
 import { useMockStore } from './stores/useMockStore'
 import { showToast } from './stores/useToastStore'
@@ -67,12 +68,20 @@ export async function reloadMocks() {
   }
 }
 
-/** Clears the request log here and on the server, so it stays clear after a reload. */
-export function clearLog() {
-  useLogStore.getState().clearLog()
-  api.clearLogs().catch((err: unknown) => {
+/**
+ * Clears one area's log, HTTP requests or socket events, here and on the
+ * server, so it stays clear after a reload.
+ */
+export function clearLog(kind: LogKind) {
+  useLogStore.getState().clearLog(kind)
+  api.clearLogs(kind).catch((err: unknown) => {
     showToast(`Failed to clear the server log: ${errorMessage(err)}`, 'warn')
   })
+}
+
+/** Clears the log of the area on screen (Cmd+L). */
+export function clearActiveLog() {
+  clearLog(areaOf(useAppUiStore.getState().activeView) === 'http' ? 'http' : 'socket')
 }
 
 /** Closes the event drawer. Modals close themselves on Escape first. */

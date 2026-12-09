@@ -48,11 +48,19 @@ func TestEventBusRetainsIdentifiedEventsAndReturnsDetails(t *testing.T) {
 
 func TestEventBusRetentionBoundsCountAndBytes(t *testing.T) {
 	bus := NewBus(nil)
+	bus.Publish(Event{Type: "MOCK", Method: "GET", Path: "/kept"})
 	for i := 0; i <= MaxRetainedEvents; i++ {
-		bus.Publish(Event{Method: "GET", Path: "/item"})
+		bus.Publish(Event{Type: "SOCKET", Method: "FRAME", Path: "/busy"})
 	}
-	if got := len(bus.Summaries()); got != MaxRetainedEvents {
-		t.Fatalf("retained %d events, want max %d", got, MaxRetainedEvents)
+	summaries := bus.Summaries()
+	if got := len(summaries); got != MaxRetainedEvents+1 {
+		t.Fatalf("retained %d events, want %d socket events plus the HTTP one", got, MaxRetainedEvents)
+	}
+	if summaries[0].Path != "/kept" {
+		t.Fatalf("a busy socket evicted the HTTP event; oldest retained is %q", summaries[0].Path)
+	}
+	if gap := bus.History(HistoryQuery{Since: summaries[0].Cursor}).Gap; gap == nil || gap.Reason != "evicted" {
+		t.Fatalf("history after an evicted socket event: gap = %#v, want evicted", gap)
 	}
 
 	byteBus := NewBus(nil)
@@ -60,8 +68,10 @@ func TestEventBusRetentionBoundsCountAndBytes(t *testing.T) {
 	if got := len(byteBus.Summaries()); got != 0 {
 		t.Fatalf("oversized event was retained, count=%d", got)
 	}
-	if byteBus.retainedBytes > MaxRetainedBytes {
-		t.Fatalf("retained bytes %d exceed max %d", byteBus.retainedBytes, MaxRetainedBytes)
+	for _, n := range byteBus.retainedBytes {
+		if n > MaxRetainedBytes {
+			t.Fatalf("retained bytes %d exceed max %d", n, MaxRetainedBytes)
+		}
 	}
 }
 
@@ -252,7 +262,9 @@ func TestBusClearEmptiesReplayWithoutReportingAGap(t *testing.T) {
 	bus.Publish(Event{Type: "MOCK", Method: "GET", Path: "/b"})
 	latest := bus.History(HistoryQuery{}).LatestCursor
 
-	bus.Clear()
+	if err := bus.Clear(""); err != nil {
+		t.Fatal(err)
+	}
 	if _, replay, _ := bus.SubscribeAfter(""); len(replay) != 0 {
 		t.Fatalf("replay after Clear = %d events, want 0", len(replay))
 	}
@@ -264,5 +276,20 @@ func TestBusClearEmptiesReplayWithoutReportingAGap(t *testing.T) {
 	_, replay, gap := bus.SubscribeAfter(latest)
 	if gap != nil || len(replay) != 1 || replay[0].Path != "/c" {
 		t.Fatalf("after Clear and one event: replay %d, gap %+v; want only /c", len(replay), gap)
+	}
+}
+
+func TestBusClearByKindKeepsTheOtherKind(t *testing.T) {
+	bus := NewBus(nil)
+	bus.Publish(Event{Type: "PROXY", Method: "GET", Path: "/http"})
+	bus.Publish(Event{Type: "SOCKET", Method: "FRAME", Path: "/socket"})
+	if err := bus.Clear("http"); err != nil {
+		t.Fatal(err)
+	}
+	if got := bus.Summaries(); len(got) != 1 || got[0].Path != "/socket" {
+		t.Fatalf("after clearing http: %v, want only the socket event", got)
+	}
+	if err := bus.Clear("smtp"); err == nil {
+		t.Fatal("Clear with an unknown kind succeeded")
 	}
 }

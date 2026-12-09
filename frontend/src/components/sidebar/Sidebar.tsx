@@ -1,12 +1,13 @@
 import type { Mock, ServerInfo } from '../../types'
+import type { Area } from '../../stores/useAppUiStore'
 import { ChevronRight, X } from '../icons'
-import { PortPanel } from './PortPanel'
-import { TargetPanel } from './TargetPanel'
-import { ConnectPanel } from './ConnectPanel'
+import { LiveTargetPanel, TargetPanel } from './TargetPanel'
 import { SavedChannelsPanel } from './SavedChannelsPanel'
 import { MocksPanel } from './MocksPanel'
 
 interface SidebarProps {
+  /** HTTP shows the target and the mocks; Realtime the live target and channels. */
+  area: Area
   open: boolean
   collapsed: boolean
   mocks: Mock[]
@@ -19,6 +20,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({
+  area,
   open,
   collapsed,
   mocks,
@@ -51,16 +53,22 @@ export function Sidebar({
           </button>
         </div>
 
-        <PortPanel serverInfo={serverInfo} onCollapse={onCollapse} />
-        <TargetPanel serverInfo={serverInfo} onChanged={onMocksChanged} />
-        <ConnectPanel serverInfo={serverInfo} />
-        <MocksPanel
-          mocks={mocks}
-          onMocksChanged={onMocksChanged}
-          onEditMock={onEditMock}
-          onCreateMock={onCreateMock}
-        />
-        <SavedChannelsPanel />
+        {area === 'http' ? (
+          <>
+            <TargetPanel serverInfo={serverInfo} onChanged={onMocksChanged} onCollapse={onCollapse} />
+            <MocksPanel
+              mocks={mocks}
+              onMocksChanged={onMocksChanged}
+              onEditMock={onEditMock}
+              onCreateMock={onCreateMock}
+            />
+          </>
+        ) : (
+          <>
+            <LiveTargetPanel onCollapse={onCollapse} />
+            <SavedChannelsPanel />
+          </>
+        )}
       </aside>
     </>
   )
@@ -82,4 +90,3 @@ export function CollapsedSidebarRail({ onExpand }: { onExpand: () => void }) {
   )
 }
 
-// --- Port Panel ---

@@ -103,7 +103,8 @@ type FileMeta struct {
 	CaptureStatus string `json:"capture_status"`
 }
 
-// Retention bounds for a Bus: the oldest events are evicted past either.
+// Retention bounds for each kind of event a Bus keeps (HTTP and socket):
+// the oldest events of a kind are evicted past either.
 const (
 	MaxRetainedEvents = 5000
 	MaxRetainedBytes  = 32 << 20

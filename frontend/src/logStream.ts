@@ -15,9 +15,27 @@ export function mergeLogEvents(current: LogEvent[], incoming: LogEvent[], limit:
     return true
   })
   if (!additions.length) return current
-  return [...current, ...additions]
-    .sort((a, b) => sequence(a.cursor) - sequence(b.cursor))
-    .slice(-limit)
+  const merged = [...current, ...additions].sort((a, b) => sequence(a.cursor) - sequence(b.cursor))
+  // Like the server, keep `limit` rows of each kind, so a busy socket
+  // can't push HTTP requests out of the list.
+  const kept = { http: 0, socket: 0 }
+  const newestFirst: LogEvent[] = []
+  for (let i = merged.length - 1; i >= 0; i--) {
+    const kind = isHttpEvent(merged[i]) ? 'http' : 'socket'
+    if (kept[kind] < limit) {
+      kept[kind]++
+      newestFirst.push(merged[i])
+    }
+  }
+  return newestFirst.reverse()
+}
+
+/** The two kinds the log keeps apart: HTTP requests and socket events. */
+export type LogKind = 'http' | 'socket'
+
+/** MOCK, PROXY and MISS: the requests the HTTP area lists. */
+export function isHttpEvent(event: LogEvent): boolean {
+  return event.type === 'MOCK' || event.type === 'PROXY' || event.type === 'MISS'
 }
 
 export function recoveryCursor(previous: string, history: LogHistory): string {

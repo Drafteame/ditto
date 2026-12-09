@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import * as api from './api'
-import { clearLog, closeDrawer } from './actions'
+import { clearActiveLog, closeDrawer } from './actions'
 import { useAppShortcuts } from './hooks/useAppShortcuts'
 import { loadAll, startLiveUpdates } from './live'
 import { useAppUiStore } from './stores/useAppUiStore'
@@ -32,7 +32,7 @@ export default function App() {
     onEscape: closeDrawer,
     onToggleSidebar: toggleSidebarOpen,
     onToggleSidebarCollapsed: toggleSidebarCollapsed,
-    onClearLog: clearLog,
+    onClearLog: clearActiveLog,
   })
 
   return (
