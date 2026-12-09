@@ -171,5 +171,5 @@ function SocketEventRow({ entry, selected, onSelect }: { entry: LogEvent; select
 }
 
 function BurstBadge({ count, windowMs }: { count?: number; windowMs?: number }) {
-  return <span className="burst-badge">{count ?? 0} retained log events / {windowMs ?? 0}ms</span>
+  return <span className="burst-badge">{count ?? 0} events grouped in {windowMs ?? 0} ms · open to see them</span>
 }

@@ -101,7 +101,7 @@ export function SocketEventInspector({ entry }: { entry: SocketEvent }) {
           ['Direction', entry.direction || entry.burst_direction], ['Connection', entry.connection_id],
           ['Client', entry.client_id], ['Channel', entry.channel || entry.path], ['Subscription', entry.subscription_id],
           ['Adapter', entry.adapter], ['Subprotocol', entry.subprotocol], ['Mode', entry.mode], ['Source', entry.source || entry.burst_source],
-          ['Burst', entry.burst_count == null ? undefined : `${entry.burst_count} retained log events${entry.burst_window_ms ? ` in ${entry.burst_window_ms}ms` : ''}`],
+          ['Burst', entry.burst_count == null ? undefined : `${entry.burst_count} events grouped${entry.burst_window_ms ? ` in ${entry.burst_window_ms} ms` : ''}`],
           ['Target', entry.target], ['Frame', entry.frame_kind], ['Control', entry.control_type],
           ['Type / alias', [entry.type_name, entry.alias].filter(Boolean).join(' / ')],
           ['Capture', payloadMeta?.capture_status], ['Payload size', payloadMeta ? `${formatBytes(payloadMeta.captured_bytes)} of ${formatBytes(payloadMeta.size_bytes)}` : undefined],
@@ -143,7 +143,7 @@ export function SocketEventInspector({ entry }: { entry: SocketEvent }) {
           <div><span>Observed drops / write errors</span><code>{observedFailures || entry.error || '0'}</code></div>
         </div>
         <div className="socket-delivery-note">Queued means accepted by Ditto’s local send queue; written means the local socket write completed. Neither confirms that a remote application processed the frame.</div>
-        {hasRelatedQuery && <section className="log-inspector-section"><b>{entry.burst_start_cursor ? 'Retained burst members' : 'Related client frames'}</b>
+        {hasRelatedQuery && <section className="log-inspector-section"><b>{entry.burst_start_cursor ? 'Events in this group' : 'Related client frames'}</b>
           {!entry.burst_start_cursor && <span className="text-fg-3">Related rows come from bounded backend retention; older queue or write records may have expired.</span>}
           {relatedError && <div className="capture-notice error">Could not load related records: {relatedError}</div>}
           {!relatedComplete && <div className="capture-notice truncated">Some related records expired from backend retention.</div>}

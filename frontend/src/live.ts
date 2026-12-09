@@ -12,6 +12,15 @@ import { useSchemaStore } from './stores/useSchemaStore'
 import { useSequenceStore } from './stores/useSequenceStore'
 import { useSocketStore } from './stores/useSocketStore'
 
+const GAP_NOTICES: Record<string, string> = {
+  server_reset: 'Ditto restarted, so the log was reloaded.',
+  cursor_ahead: 'Ditto restarted, so the log was reloaded.',
+  slow_client: 'This window fell behind, so the log was reloaded.',
+  evicted: 'The log was reloaded. The oldest events were dropped to save memory.',
+  retention_window: 'The log was reloaded. The oldest events were dropped to save memory.',
+  event_not_retained: 'The log was reloaded. Some events were not kept and cannot be shown.',
+}
+
 /** Loads everything the dashboard shows. */
 export function loadAll() {
   void useMockStore.getState().loadMocks()
@@ -71,7 +80,7 @@ export function startLiveUpdates(): () => void {
     onGap: (gap, marker) => {
       const reason = gap?.reason ?? marker.gap_reason ?? 'stream_gap'
       if (reason === 'server_reset') log.clearLog()
-      log.setGapNotice(`Event history had a gap (${reason.replace(/_/g, ' ')}). Retained events were reloaded; older evicted events may be missing.`)
+      log.setGapNotice(GAP_NOTICES[reason] ?? 'The live log lost its place, so it was reloaded. Some events may be missing.')
     },
   })
   const stopSequences = connectSequenceEvents(
