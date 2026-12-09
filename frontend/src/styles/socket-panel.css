@@ -507,10 +507,18 @@
   font-weight: 600;
 }
 .socket-events {
+  position: relative;
   margin: 12px;
   display: flex;
   flex-direction: column;
   padding: 12px;
+}
+.socket-log-search {
+  flex: 1;
+  max-width: 280px;
+  margin-left: auto;
+  text-transform: none;
+  letter-spacing: normal;
 }
 .socket-event-list {
   border-top: 1px solid color-mix(in oklch, var(--line) 65%, transparent);
