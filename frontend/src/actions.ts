@@ -107,9 +107,10 @@ export function saveAsTemplate(event: SocketEventCopy) {
   useAppUiStore.getState().setActiveView('templates')
 }
 
-/** Reloads the timelines and shows them, after one was made elsewhere. */
-export async function openTimelines() {
+/** Reloads the timelines and shows them, with id open in the player when given. */
+export async function openTimelines(id?: string) {
   await useSequenceStore.getState().loadSequences()
+  if (id) useSequenceStore.getState().setOpenId(id)
   useAppUiStore.getState().setActiveView('sequences')
 }
 

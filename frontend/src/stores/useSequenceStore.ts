@@ -14,6 +14,9 @@ interface SequenceStore {
   waitingEvents: Record<string, PlayerEvent | undefined>
   loading: boolean
   error: string
+  /** The timeline shown in the player; null shows the first one. */
+  openId: string | null
+  setOpenId: (id: string | null) => void
   loadSequences: () => Promise<void>
   loadPlayerStates: () => Promise<void>
   saveSequence: (sequence: Partial<EventSequence>, id?: string) => Promise<EventSequence>
@@ -42,6 +45,8 @@ export const useSequenceStore = create<SequenceStore>((set) => ({
   waitingEvents: {},
   loading: false,
   error: '',
+  openId: null,
+  setOpenId: openId => set({ openId }),
   loadSequences: async () => {
     set({ loading: true, error: '' })
     try {

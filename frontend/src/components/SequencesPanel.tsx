@@ -106,7 +106,8 @@ export const SequencesPanel = memo(function SequencesPanel() {
   const onSeek = (id: string, step: number) => report('Seek', store.seekSequence(id, step))
   const onSpeed = (id: string, speed: number) => report('Speed change', store.setSequenceSpeed(id, speed))
   const [draft, setDraft] = useState<SequenceDraft | null>(null)
-  const [openPlayerId, setOpenPlayerId] = useState<string | null>(sequences[0]?.id ?? null)
+  const openPlayerId = useSequenceStore(state => state.openId)
+  const setOpenPlayerId = useSequenceStore(state => state.setOpenId)
   const confirm = useConfirm()
   const selectedSequence = useMemo(
     () => sequences.find(sequence => sequence.id === openPlayerId) ?? sequences[0] ?? null,

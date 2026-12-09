@@ -19,6 +19,13 @@
   border-bottom: 1px solid var(--line);
   background: var(--bg-1);
 }
+/* At the window's 800px minimum the Sockets header buttons need the room. */
+@media (max-width: 900px) {
+  .socket-head {
+    gap: 6px;
+    padding: 0 10px;
+  }
+}
 .socket-title {
   display: inline-flex;
   align-items: center;
@@ -531,7 +538,7 @@
   height: 36px;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: 76px 96px minmax(120px, 1fr) 52px minmax(130px, 1fr) minmax(150px, 1fr);
+  grid-template-columns: 96px 96px minmax(120px, 1fr) 52px minmax(130px, 1fr) minmax(150px, 1fr);
   gap: 10px;
   align-items: center;
   border-bottom: 1px solid color-mix(in oklch, var(--line) 55%, transparent);
