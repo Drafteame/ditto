@@ -93,7 +93,7 @@ The dashboard in `frontend/` is React 18, TypeScript (strict), zustand and Vite.
 | `components/` | `AppShell` (frame), the panels per tab, `components/sockets/` and `components/sidebar/` (one file per part), and shared pieces: `Modal`, `ConfirmDialog`, `JsonEditor`, `SearchBar`. |
 | `hooks/` | `useVirtualList` (windowed lists), `useSearch`, `useNow`, `useCopy`, `useAppShortcuts`. |
 | `mockDraft.ts`, `payload.ts`, `sequence.ts`, `templateVars.ts`, … | Pure logic kept out of components so it can be unit-tested. |
-| `index.css`, `styles/` | `index.css` imports Tailwind and then one file per section in cascade order. Use semantic classes for components and Tailwind utilities for layout glue. |
+| `index.css`, `styles/` | `index.css` imports Tailwind and then one file per section in cascade order. New code uses semantic classes in `styles/`, not Tailwind utilities. Existing utility classes stay until their component is rewritten for another reason. |
 
 ### Conventions
 

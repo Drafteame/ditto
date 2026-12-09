@@ -207,6 +207,14 @@ The work is broken into milestones (M0–M9). The MVP — M0 through M5 — ship
 - ✅ **WS throttling + backpressure visibility** (M5): coalesced burst logs, recorder queue-drop counters, recording rate-cap drops, and per-client dropped-frame badges.
 - ✅ **Adapter profiles** (M2): backend-specific envelope shape and type aliases live as JSON in `adapter_profiles/`. Bundled defaults are seeded on first run; supporting a new backend means dropping a JSON file in, not shipping a new Ditto version. Visual editor lands in M9 (below).
 
+#### Delivered after the MVP
+
+- ✅ **Live subscriptions stay up** (#46): subscriptions on `live` and `mixed` channels are re-sent upstream after a reconnect, a mode switch, or a Live Target change.
+- ✅ **Connected socket tools** (#47): channel modes are named Fake only, Real only and Real + fake; recordings also capture `live` channels; Sockets explains when a dispatch reached nobody.
+- ✅ **Saved events and Timelines** (#48): the UI names for event templates and event sequences. One event form is used to send an event, edit a saved event, and edit a timeline step.
+- ✅ **Subscribe rules** (#49): when an app subscribes to a channel pattern, Ditto sends a saved event or plays a timeline to everyone on that channel. See [docs/SUBSCRIBE_RULES.md](docs/SUBSCRIBE_RULES.md).
+- ✅ **Recording → timeline** (#49): "Make timeline" turns a recording's backend events (all channels, up to 500 steps) into an editable timeline. This is the M6 conversion below.
+
 Per-format docs: [docs/EVENT_TEMPLATES.md](docs/EVENT_TEMPLATES.md), [docs/EVENT_SEQUENCES.md](docs/EVENT_SEQUENCES.md), [docs/CHANNEL_MODES.md](docs/CHANNEL_MODES.md), [docs/RECORDINGS.md](docs/RECORDINGS.md).
 
 #### Recording replay + editing (M6)
@@ -216,7 +224,7 @@ Per-format docs: [docs/EVENT_TEMPLATES.md](docs/EVENT_TEMPLATES.md), [docs/EVENT
 - Timeline view for recordings (similar to the M4 player but with real chronological events).
 - Per-event actions: edit payload, delete, duplicate, export-to-template, "send a copy now".
 - Recording-level operations: trim (cut start/end), splice (concatenate recordings), filter (only events from channels X).
-- Conversion: `recording → sequence` (generate an editable `EventSequence` from a recording).
+- ✅ Conversion: `recording → sequence` (generate an editable `EventSequence` from a recording). Delivered as "Make timeline" (#49).
 - Replay with original timing / compressed (multiplier) / sticky (skip long gaps).
 
 **Done when:** open a 10-minute recording, filter to one channel, edit one event, save as a sequence, play it back at 5x.
@@ -260,7 +268,14 @@ ADR: [Bundle ID Stability Policy](docs/adr/0003-bundle-id-stability-policy.md).
 
 ### v2.0 — Stable release
 
-Bundle v1.1–v1.9 as the second major release. The milestone:
+Bundle v1.1–v1.9 as the second major release. The app already reports 2.0.0; a review pass after the backend and frontend refactors delivered:
+
+- ✅ Bugs that broke trust in mocks, the log, ports and sockets fixed (#41).
+- ✅ The request log and the mocks are linked both ways (#44).
+- ✅ The dashboard is split into HTTP and Realtime areas (#45).
+- ✅ The WebSocket items listed under v1.8, "Delivered after the MVP" (#46–#49).
+
+The milestone:
 
 > **Ditto is a native desktop product with polished UX, advanced mocking (HTTP + WebSocket, with sequences, scenarios, and recordings), and a portable Collections format for sharing setups across teams.**
 
