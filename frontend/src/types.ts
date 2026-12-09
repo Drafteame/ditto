@@ -432,3 +432,13 @@ export interface RecordingsResponse {
   recordings: RecordingManifest[]
   active_id: string
 }
+
+/** Answers an app's subscribe to a matching channel with a saved event or a timeline. */
+export interface SubscribeRule {
+  id: string
+  /** An exact channel, or a prefix ending in * (/odds/*). */
+  channel: string
+  event_id?: string
+  timeline_id?: string
+  enabled: boolean
+}

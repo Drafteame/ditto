@@ -8,6 +8,7 @@ import { ChannelModes } from './ChannelModes'
 import { ManualDispatch } from './ManualDispatch'
 import { SchemaPacksModal } from './SchemaPacksModal'
 import { SocketLog } from './SocketLog'
+import { SubscribeRules } from './SubscribeRules'
 import { TemplateDispatch } from './TemplateDispatch'
 
 /** The Sockets tab: connected apps, channel modes, dispatch and the socket log. */
@@ -55,6 +56,7 @@ export const SocketsPanel = memo(function SocketsPanel() {
       <div className="socket-body">
         {error && <div className="socket-error socket-error-banner">{error}</div>}
         <ConnectedApps clients={clients} onShowConnect={() => setConnectOpen(true)} />
+        <SubscribeRules />
         <div className="socket-grid">
           <ChannelModes channels={visibleChannels} />
           <ManualDispatch visibleChannels={visibleChannels} />

@@ -69,6 +69,7 @@
 .socket-dispatcher,
 .socket-templates,
 .socket-modes,
+.socket-rules,
 .socket-events {
   min-width: 0;
   border: 1px solid var(--line);
@@ -951,4 +952,43 @@
 .recording-hint b {
   color: var(--fg-1);
   font-weight: 600;
+}
+
+/* Subscribe rules */
+.socket-rules {
+  margin: 12px 12px 0;
+  padding: 12px;
+}
+.rule-list {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.rule-list li {
+  display: grid;
+  grid-template-columns: auto minmax(120px, 1fr) minmax(140px, 2fr) auto;
+  gap: 10px;
+  align-items: center;
+  font-size: 12px;
+}
+.rule-list li.disabled code,
+.rule-list li.disabled .rule-action {
+  opacity: 0.5;
+}
+.rule-list code,
+.rule-action {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rule-action {
+  color: var(--fg-2);
+}
+.rule-form {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(160px, 1fr) auto;
+  gap: 8px;
 }

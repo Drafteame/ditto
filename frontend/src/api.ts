@@ -24,6 +24,7 @@ import type {
   SocketClientsResponse,
   SocketDispatchRequest,
   SocketDispatchResult,
+  SubscribeRule,
   UpdateInfo,
   LogEvent,
   LogHistory,
@@ -252,6 +253,11 @@ export function deleteRecording(id: string): Promise<void> {
   return request(`/recordings/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
+/** Saves a stopped recording's backend events as a timeline. */
+export function recordingTimeline(id: string): Promise<{ timeline: EventSequence; skipped: number; truncated: boolean }> {
+  return request(`/recordings/${encodeURIComponent(id)}/timeline`, { method: 'POST' })
+}
+
 export function stopRecording(id: string): Promise<RecordingManifest> {
   return request(`/recordings/${encodeURIComponent(id)}/stop`, { method: 'POST' })
 }
@@ -290,6 +296,22 @@ export async function dispatchEventTemplate(id: string, req: EventTemplateDispat
       : ''
     throw new ApiError(err.status, [missing, invalid, err.message].filter(Boolean).join(' / '), err.body)
   }
+}
+
+// Subscribe rules
+
+export function fetchSubscribeRules(): Promise<{ rules: SubscribeRule[] }> {
+  return request('/subscribe-rules')
+}
+
+export function saveSubscribeRule(rule: Omit<SubscribeRule, 'id'>, id?: string): Promise<SubscribeRule> {
+  return id
+    ? request(`/subscribe-rules/${encodeURIComponent(id)}`, { method: 'PUT', json: rule })
+    : request('/subscribe-rules', { method: 'POST', json: rule })
+}
+
+export function deleteSubscribeRule(id: string): Promise<void> {
+  return request(`/subscribe-rules/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
 // Sequences
