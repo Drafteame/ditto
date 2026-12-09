@@ -204,7 +204,7 @@ func TestSocketHubDispatchAdapterFilter(t *testing.T) {
 		control:       make(chan adapter.Message, 1),
 		send:          make(chan adapter.Message, 1),
 		done:          make(chan struct{}),
-		subscriptions: map[string]string{"/scores": "raw-sub"},
+		subscriptions: map[string]subscription{"raw-sub": {channel: "/scores"}},
 	}
 	appSyncClient := &Client{
 		id:            "appsync-1",
@@ -213,7 +213,7 @@ func TestSocketHubDispatchAdapterFilter(t *testing.T) {
 		control:       make(chan adapter.Message, 1),
 		send:          make(chan adapter.Message, 1),
 		done:          make(chan struct{}),
-		subscriptions: map[string]string{"/scores": "appsync-sub"},
+		subscriptions: map[string]subscription{"appsync-sub": {channel: "/scores"}},
 	}
 	hub.addClient(rawClient)
 	hub.addClient(appSyncClient)
@@ -245,7 +245,7 @@ func addRawTestSubscriber(hub *Hub, channel string) *Client {
 		control:       make(chan adapter.Message, 1),
 		send:          make(chan adapter.Message, 8),
 		done:          make(chan struct{}),
-		subscriptions: map[string]string{channel: "sub-1"},
+		subscriptions: map[string]subscription{"sub-1": {channel: channel}},
 	}
 	hub.addClient(client)
 	hub.registry.Subscribe(channel, client.id)
@@ -534,7 +534,7 @@ func TestEnqueueControlPublishesErrorWhenClientClosed(t *testing.T) {
 		control:       make(chan adapter.Message, 1),
 		send:          make(chan adapter.Message, 1),
 		done:          make(chan struct{}),
-		subscriptions: map[string]string{},
+		subscriptions: map[string]subscription{},
 	}
 	client.close()
 
@@ -584,7 +584,7 @@ func TestSocketClientDropCounterInSnapshot(t *testing.T) {
 		send:          make(chan adapter.Message, 1),
 		done:          make(chan struct{}),
 		connected:     time.Now(),
-		subscriptions: map[string]string{},
+		subscriptions: map[string]subscription{},
 	}
 	hub.addClient(client)
 	client.send <- textMessage([]byte(`{"queued":true}`))
@@ -606,7 +606,7 @@ func TestEnqueueControlUsesControlChannelWhenDataFull(t *testing.T) {
 		control:       make(chan adapter.Message, 1),
 		send:          make(chan adapter.Message, 1),
 		done:          make(chan struct{}),
-		subscriptions: map[string]string{},
+		subscriptions: map[string]subscription{},
 	}
 	client.send <- textMessage([]byte(`{"data":true}`))
 
@@ -630,7 +630,7 @@ func TestDispatchEncodesPayloadOncePerAdapter(t *testing.T) {
 		control:       make(chan adapter.Message, 1),
 		send:          make(chan adapter.Message, 1),
 		done:          make(chan struct{}),
-		subscriptions: map[string]string{"/scores": "sub-a"},
+		subscriptions: map[string]subscription{"sub-a": {channel: "/scores"}},
 	}
 	clientB := &Client{
 		id:            "client-b",
@@ -639,7 +639,7 @@ func TestDispatchEncodesPayloadOncePerAdapter(t *testing.T) {
 		control:       make(chan adapter.Message, 1),
 		send:          make(chan adapter.Message, 1),
 		done:          make(chan struct{}),
-		subscriptions: map[string]string{"/scores": "sub-b"},
+		subscriptions: map[string]subscription{"sub-b": {channel: "/scores"}},
 	}
 	hub.addClient(clientA)
 	hub.addClient(clientB)
@@ -701,7 +701,7 @@ func TestBundledDrafteaProfileDispatchesStringifiedRealtimeEnvelope(t *testing.T
 		control:       make(chan adapter.Message, 1),
 		send:          make(chan adapter.Message, 1),
 		done:          make(chan struct{}),
-		subscriptions: map[string]string{"/test": "sub-1"},
+		subscriptions: map[string]subscription{"sub-1": {channel: "/test"}},
 	}
 	hub.addClient(client)
 	hub.registry.Subscribe("/test", client.id)
@@ -763,7 +763,7 @@ func TestBundledRelayProfileDispatchesRelayEnvelope(t *testing.T) {
 		control:       make(chan adapter.Message, 1),
 		send:          make(chan adapter.Message, 1),
 		done:          make(chan struct{}),
-		subscriptions: map[string]string{"/osb/sport/league/*": "/osb/sport/league/*"},
+		subscriptions: map[string]subscription{"/osb/sport/league/*": {channel: "/osb/sport/league/*"}},
 	}
 	hub.addClient(client)
 	hub.registry.Subscribe("/osb/sport/league/*", client.id)
@@ -956,7 +956,7 @@ func TestMixedModeLocalDispatchIsRecorded(t *testing.T) {
 		send:          make(chan adapter.Message, 4),
 		done:          make(chan struct{}),
 		connected:     time.Now(),
-		subscriptions: map[string]string{"/mixed": "sub-1"},
+		subscriptions: map[string]subscription{"sub-1": {channel: "/mixed"}},
 	}
 	hub.addClient(client)
 	hub.registry.Subscribe("/mixed", client.id)

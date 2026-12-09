@@ -128,9 +128,21 @@ type Client struct {
 	protocolName    string
 	subprotocol     string
 	requestHeaders  http.Header
+	// offeredSubprotocols is what the client asked for in the handshake.
+	// The live bridge offers the same list upstream, so auth carried in a
+	// subprotocol (AppSync's header-<base64>) reaches the real backend.
+	offeredSubprotocols []string
 
-	mu            sync.RWMutex
-	subscriptions map[string]string
+	mu sync.RWMutex
+	// subscriptions maps each subscription ID to its channel and the
+	// client's subscribe frame. A client can subscribe to one channel more
+	// than once under different IDs.
+	subscriptions map[string]subscription
+}
+
+type subscription struct {
+	channel string
+	frame   adapter.Message
 }
 
 // ClientSnapshot describes a connected client for the dashboard.
@@ -608,7 +620,7 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		control:         make(chan adapter.Message, 16),
 		send:            make(chan adapter.Message, 64),
 		done:            make(chan struct{}),
-		subscriptions:   make(map[string]string),
+		subscriptions:   make(map[string]subscription),
 		upstreamHeaders: extractUpstreamHeaders(r.Header),
 		upstreamHost:    r.Host,
 		url:             requestURL,
@@ -616,6 +628,8 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		protocolName:    r.Proto,
 		subprotocol:     conn.Subprotocol(),
 		requestHeaders:  requestHeaders,
+
+		offeredSubprotocols: websocketProtocols(r.Header),
 	}
 	h.addClient(client)
 	h.events.Publish(eventlog.Event{Type: "SOCKET", Method: "CONNECT", Path: requestURI, URL: requestURL, Host: r.Host,
@@ -723,7 +737,6 @@ func (h *Hub) dispatch(channel string, adapterFilter string, source string, hint
 		if adapterFilter != "" && client.adapter != adapterFilter {
 			continue
 		}
-		subID := client.subscriptionID(channel)
 		cached, ok := payloadCache[client.adapter]
 		if !ok {
 			encoded, err := encode(client)
@@ -734,34 +747,36 @@ func (h *Hub) dispatch(channel string, adapterFilter string, source string, hint
 			result.Errors = append(result.Errors, fmt.Sprintf("%s: %v", client.id, cached.err))
 			continue
 		}
-		data, err := client.protocol.WrapData(cached.payload, subID, channel)
-		if err != nil {
-			result.Errors = append(result.Errors, fmt.Sprintf("%s: %v", client.id, err))
-			continue
-		}
-		if data.Kind == 0 {
-			result.Errors = append(result.Errors, fmt.Sprintf("%s: adapter returned empty websocket message type", client.id))
-			continue
-		}
-		if h.recorder != nil && h.isRecordingMode(channel) {
-			if _, recorded := recordedAdapters[client.adapter]; !recorded {
-				cfg := h.modes.Get(channel)
-				h.recorder.Record(recording.Input{
-					Channel: channel, Direction: "local", Kind: adapter.FrameKind(data.Kind), Data: data.Data,
-					Adapter: client.adapter, RateCapHz: cfg.RateCapHz,
-				})
-				recordedAdapters[client.adapter] = struct{}{}
+		for _, subID := range client.subscriptionIDs(channel) {
+			data, err := client.protocol.WrapData(cached.payload, subID, channel)
+			if err != nil {
+				result.Errors = append(result.Errors, fmt.Sprintf("%s: %v", client.id, err))
+				continue
 			}
-		}
-		data.DispatchID, data.Channel, data.SubscriptionID = dispatchID, channel, subID
-		data.Source, data.TypeName = source, cached.payload.TypeName
-		if client.enqueue(data, 0) {
-			result.Delivered++
-			result.Queued++
-			h.logClientDelivery(client, data, "queued", nil)
-		} else {
-			result.Dropped = append(result.Dropped, client.id)
-			h.logClientDelivery(client, data, "dropped", errors.New("client send queue full or connection closed"))
+			if data.Kind == 0 {
+				result.Errors = append(result.Errors, fmt.Sprintf("%s: adapter returned empty websocket message type", client.id))
+				continue
+			}
+			if h.recorder != nil && h.isRecordingMode(channel) {
+				if _, recorded := recordedAdapters[client.adapter]; !recorded {
+					cfg := h.modes.Get(channel)
+					h.recorder.Record(recording.Input{
+						Channel: channel, Direction: "local", Kind: adapter.FrameKind(data.Kind), Data: data.Data,
+						Adapter: client.adapter, RateCapHz: cfg.RateCapHz,
+					})
+					recordedAdapters[client.adapter] = struct{}{}
+				}
+			}
+			data.DispatchID, data.Channel, data.SubscriptionID = dispatchID, channel, subID
+			data.Source, data.TypeName = source, cached.payload.TypeName
+			if client.enqueue(data, 0) {
+				result.Delivered++
+				result.Queued++
+				h.logClientDelivery(client, data, "queued", nil)
+			} else {
+				result.Dropped = append(result.Dropped, client.id)
+				h.logClientDelivery(client, data, "dropped", errors.New("client send queue full or connection closed"))
+			}
 		}
 	}
 	decoded, decodeErr := h.decodeDispatchLogPayload(hint, payloadCache)
@@ -969,28 +984,39 @@ func (h *Hub) readLoop(ctx context.Context, client *Client) error {
 			if subID == "" {
 				subID = channel
 			}
-			client.addSubscription(channel, subID)
+			frame := adapter.Message{Kind: typ, Data: append([]byte(nil), data...)}
+			client.addSubscription(channel, subID, frame)
 			h.registry.Subscribe(channel, client.id)
-			h.enqueueControl(client, adapter.ServerMessage{Type: "subscribe_ack", ID: subID, Channel: channel})
+			bridged := h.isLiveMode(channel) && h.live != nil
+			// A live channel's real backend acknowledges the subscribe; a
+			// local ack as well would reach the app twice.
+			if !bridged {
+				h.enqueueControl(client, adapter.ServerMessage{Type: "subscribe_ack", ID: subID, Channel: channel})
+			}
 			event := h.clientSocketEvent(client, "SUBSCRIBE", channel)
 			event.Status, event.SubscriptionID, event.Source = http.StatusOK, subID, "socket-hub"
 			h.events.Publish(event)
-			if h.isLiveMode(channel) && h.live != nil {
-				h.live.Attach(channel, client)
+			if bridged {
+				h.recordClientFrame(client, channel, typ, data)
+				h.live.Subscribe(channel, client, subID, frame, dispatchID)
+			} else {
+				h.forwardLiveFromClient(ctx, client, channel, typ, data, dispatchID)
 			}
-			h.forwardLiveFromClient(ctx, client, channel, typ, data, dispatchID)
 		case "unsubscribe":
-			channel = strings.TrimSpace(msg.Channel)
-			if channel == "" {
-				channel = client.channelForSubscription(msg.ID)
-			}
+			channel, removed, empty := client.unsubscribe(subscriptionID, strings.TrimSpace(msg.Channel))
 			if channel == "" {
 				continue
 			}
-			client.removeSubscription(channel)
-			h.registry.Unsubscribe(channel, client.id)
-			if h.live != nil {
-				h.live.Detach(channel, client.id)
+			// The real backend holds the subscription too: pass the
+			// unsubscribe on before the bridge lets go of the channel.
+			h.forwardLiveFromClient(ctx, client, channel, typ, data, dispatchID)
+			if empty {
+				h.registry.Unsubscribe(channel, client.id)
+				if h.live != nil {
+					h.live.Detach(channel, client.id)
+				}
+			} else if h.live != nil {
+				h.live.Forget(channel, client.id, removed...)
 			}
 			event := h.clientSocketEvent(client, "UNSUBSCRIBE", channel)
 			event.Status, event.SubscriptionID, event.Source = http.StatusOK, subscriptionID, "socket-hub"
@@ -1042,12 +1068,7 @@ func (h *Hub) forwardLiveFromClient(ctx context.Context, client *Client, channel
 	if !h.isLiveMode(channel) {
 		return
 	}
-	if h.recorder != nil && h.modes.Get(channel).Mode == channelmode.Mixed {
-		h.recorder.Record(recording.Input{
-			Channel: channel, Direction: "local", Kind: adapter.FrameKind(typ), Data: data,
-			Adapter: client.adapter, RateCapHz: h.modes.Get(channel).RateCapHz,
-		})
-	}
+	h.recordClientFrame(client, channel, typ, data)
 	if h.live == nil {
 		h.publishSocketEventWithSource("ERROR", channel, http.StatusServiceUnavailable, "live target is not configured", 0, "live-disconnected")
 		return
@@ -1055,14 +1076,32 @@ func (h *Hub) forwardLiveFromClient(ctx context.Context, client *Client, channel
 	h.live.ForwardFromClientWithID(ctx, channel, typ, data, client, dispatchID)
 }
 
+// recordClientFrame records a client's frame on a mixed channel.
+func (h *Hub) recordClientFrame(client *Client, channel string, typ websocket.MessageType, data []byte) {
+	if h.recorder == nil || h.modes.Get(channel).Mode != channelmode.Mixed {
+		return
+	}
+	h.recorder.Record(recording.Input{
+		Channel: channel, Direction: "local", Kind: adapter.FrameKind(typ), Data: data,
+		Adapter: client.adapter, RateCapHz: h.modes.Get(channel).RateCapHz,
+	})
+}
+
+// attachLiveSubscribers hands a channel's existing subscriptions to the live
+// bridge after the channel switches to live or mixed, so the real backend
+// gets their subscribe frames.
 func (h *Hub) attachLiveSubscribers(channel string) {
 	if h.live == nil {
 		return
 	}
 	// Clients returns a snapshot; a client can disconnect before lookup below.
 	for _, id := range h.registry.Clients(channel) {
-		if client := h.client(id); client != nil {
-			h.live.Attach(channel, client)
+		client := h.client(id)
+		if client == nil {
+			continue
+		}
+		for _, subID := range client.subscriptionIDs(channel) {
+			h.live.Subscribe(channel, client, subID, client.subscribeFrame(subID), "")
 		}
 	}
 }
@@ -1235,41 +1274,85 @@ func buildDispatchLogBodyWithID(result Result, decoded *adapter.Decoded, decodeE
 	return string(data)
 }
 
-func (c *Client) addSubscription(channel, subID string) {
+func (c *Client) addSubscription(channel, subID string, frame adapter.Message) {
 	c.mu.Lock()
-	c.subscriptions[channel] = subID
+	c.subscriptions[subID] = subscription{channel: channel, frame: frame}
 	c.mu.Unlock()
 }
 
-func (c *Client) removeSubscription(channel string) {
+// unsubscribe removes subscription subID, or, when subID is unknown, every
+// subscription to channel. It returns the channel, the IDs removed and
+// whether the client has no subscription left on that channel.
+func (c *Client) unsubscribe(subID, channel string) (string, []string, bool) {
 	c.mu.Lock()
-	delete(c.subscriptions, channel)
-	c.mu.Unlock()
+	defer c.mu.Unlock()
+	var removed []string
+	if sub, ok := c.subscriptions[subID]; ok {
+		channel = sub.channel
+		delete(c.subscriptions, subID)
+		removed = append(removed, subID)
+	} else if channel != "" {
+		for id, sub := range c.subscriptions {
+			if sub.channel == channel {
+				delete(c.subscriptions, id)
+				removed = append(removed, id)
+			}
+		}
+	}
+	for _, sub := range c.subscriptions {
+		if sub.channel == channel {
+			return channel, removed, false
+		}
+	}
+	return channel, removed, true
 }
 
-func (c *Client) subscriptionID(channel string) string {
+// subscriptionIDs returns the client's subscription IDs on channel, sorted.
+func (c *Client) subscriptionIDs(channel string) []string {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-	return c.subscriptions[channel]
+	var ids []string
+	for id, sub := range c.subscriptions {
+		if sub.channel == channel {
+			ids = append(ids, id)
+		}
+	}
+	sort.Strings(ids)
+	return ids
+}
+
+// subscriptionID returns the first of the client's subscription IDs on
+// channel, or "".
+func (c *Client) subscriptionID(channel string) string {
+	if ids := c.subscriptionIDs(channel); len(ids) > 0 {
+		return ids[0]
+	}
+	return ""
+}
+
+func (c *Client) subscribeFrame(subID string) adapter.Message {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.subscriptions[subID].frame
 }
 
 func (c *Client) channelForSubscription(subID string) string {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-	for channel, id := range c.subscriptions {
-		if id == subID {
-			return channel
-		}
-	}
-	return ""
+	return c.subscriptions[subID].channel
 }
 
+// subscriptionList returns the channels the client subscribes to, sorted.
 func (c *Client) subscriptionList() []string {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
+	seen := make(map[string]bool, len(c.subscriptions))
 	channels := make([]string, 0, len(c.subscriptions))
-	for channel := range c.subscriptions {
-		channels = append(channels, channel)
+	for _, sub := range c.subscriptions {
+		if !seen[sub.channel] {
+			seen[sub.channel] = true
+			channels = append(channels, sub.channel)
+		}
 	}
 	sort.Strings(channels)
 	return channels
