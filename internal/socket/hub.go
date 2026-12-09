@@ -75,6 +75,17 @@ func (r *subscriptionRegistry) RemoveClient(clientID string) {
 	}
 }
 
+// Channels returns every channel with at least one subscriber.
+func (r *subscriptionRegistry) Channels() []string {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	channels := make([]string, 0, len(r.channels))
+	for channel := range r.channels {
+		channels = append(channels, channel)
+	}
+	return channels
+}
+
 func (r *subscriptionRegistry) Clients(channel string) []string {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
@@ -314,6 +325,7 @@ func NewHub(cfg Config) *Hub {
 	}
 	if cfg.LiveTargets != nil {
 		hub.live = newLiveBridge(cfg.LiveTargets, hub)
+		cfg.LiveTargets.OnChange(hub.attachChannelsLiveByDefault)
 	}
 	if cfg.Modes != nil {
 		cfg.Modes.OnChange(func(change channelmode.Config) {
@@ -1114,6 +1126,18 @@ func (h *Hub) attachLiveSubscribers(channel string) {
 		}
 		for _, subID := range client.subscriptionIDs(channel) {
 			h.live.Subscribe(channel, client, subID, client.subscribeFrame(subID), "")
+		}
+	}
+}
+
+// attachChannelsLiveByDefault runs after a Live Target change. Channels
+// without a stored mode become mixed once a target is set, without a mode
+// change event, so their open subscriptions are handed to the bridge here.
+// Channels already in the bridge reconnect on their own.
+func (h *Hub) attachChannelsLiveByDefault() {
+	for _, channel := range h.registry.Channels() {
+		if h.isLiveMode(channel) && !h.live.has(channel) {
+			h.attachLiveSubscribers(channel)
 		}
 	}
 }

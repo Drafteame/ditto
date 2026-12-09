@@ -230,3 +230,38 @@ func TestHubDeliversToEverySubscriptionOnAChannel(t *testing.T) {
 		t.Fatalf("after unsubscribing a, dispatch reached %s, want b", got)
 	}
 }
+
+func TestLiveBridgeSubscribesExistingClientsWhenALiveTargetIsSet(t *testing.T) {
+	upstream := newFakeUpstream(t)
+	bus := eventlog.NewBus(nil)
+	targets := NewLiveTargets("", nil)
+	// Like the server: channels without a stored mode are mixed once a
+	// target is set.
+	modes, err := channelmode.NewRegistry(t.TempDir(), bus, func() bool { return targets.Target() != "" })
+	if err != nil {
+		t.Fatal(err)
+	}
+	hub := NewHub(Config{Bus: bus, Modes: modes, LiveTargets: targets})
+	local := httptest.NewServer(http.HandlerFunc(hub.ServeHTTP))
+	t.Cleanup(local.Close)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	conn, _, err := websocket.Dial(ctx, httpToWS(local.URL)+"/__ditto__/socket?adapter=raw", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close(websocket.StatusNormalClosure, "")
+	if err := conn.Write(ctx, websocket.MessageText, []byte(subscribeLive)); err != nil {
+		t.Fatal(err)
+	}
+	if _, ack, err := conn.Read(ctx); err != nil || !strings.Contains(string(ack), "subscribe_ack") {
+		t.Fatalf("ack = %s, %v; want a local subscribe_ack", ack, err)
+	}
+
+	if err := targets.SetTarget(httpToWS(upstream.URL)); err != nil {
+		t.Fatal(err)
+	}
+	if got := upstream.next(t); got.data != subscribeLive {
+		t.Fatalf("after setting the target, upstream got %q, want the open subscribe", got.data)
+	}
+}
