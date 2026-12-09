@@ -715,12 +715,31 @@ func (r *sequenceRunner) dispatchCurrentStep() {
 		r.fail(err)
 		return
 	}
-	summary := result.Summary()
+	summary := stepSummary(result, dispatch.Channel)
 	r.setState(func(s *State) {
 		s.CurrentStep = index + 1
 		s.LastDispatchSummary = summary
 	})
 	r.publishStep(step.ID, index, summary)
+}
+
+// stepSummary says in words what a step's dispatch did, as the dispatch
+// toasts in the UI do.
+func stepSummary(result socket.Result, channel string) string {
+	if result.Delivered == 0 {
+		if len(result.Errors) > 0 {
+			return "not sent: " + result.Errors[0]
+		}
+		return "not sent: no app is subscribed to " + channel
+	}
+	summary := fmt.Sprintf("sent to %d subscription", result.Delivered)
+	if result.Delivered != 1 {
+		summary += "s"
+	}
+	if problems := len(result.Dropped) + len(result.Errors); problems > 0 {
+		summary += fmt.Sprintf(" (%d dropped, %d errors)", len(result.Dropped), len(result.Errors))
+	}
+	return summary
 }
 
 // encodeStep pre-encodes a protobuf step, reusing the cached bytes while the

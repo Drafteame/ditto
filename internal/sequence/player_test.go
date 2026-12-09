@@ -920,3 +920,19 @@ func assertNoPlayerEvent(t *testing.T, ch <-chan Event, eventType string) {
 		}
 	}
 }
+
+func TestStepSummarySaysWhatTheDispatchDid(t *testing.T) {
+	for _, tc := range []struct {
+		result socket.Result
+		want   string
+	}{
+		{socket.Result{Delivered: 2}, "sent to 2 subscriptions"},
+		{socket.Result{Delivered: 1, Dropped: []string{"ws-1"}}, "sent to 1 subscription (1 dropped, 0 errors)"},
+		{socket.Result{Errors: []string{"channel mode live suppressed local dispatch"}}, "not sent: channel mode live suppressed local dispatch"},
+		{socket.Result{}, "not sent: no app is subscribed to /odds"},
+	} {
+		if got := stepSummary(tc.result, "/odds"); got != tc.want {
+			t.Errorf("stepSummary(%+v) = %q, want %q", tc.result, got, tc.want)
+		}
+	}
+}
