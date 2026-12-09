@@ -1,6 +1,7 @@
 import { useState, useCallback, useMemo } from 'react'
 import type { ChannelMode } from '../../types'
 import { defaultChannelMode, useChannelModeStore } from '../../stores/useChannelModeStore'
+import { CHANNEL_MODE_HINTS, CHANNEL_MODE_LABELS, ChannelModeSelect } from '../sockets/ChannelModeSelect'
 import { Check, Plus, X } from '../icons'
 import { useConfirm } from '../ConfirmDialog'
 import { showToast } from '../../stores/useToastStore'
@@ -104,17 +105,7 @@ export function SavedChannelsPanel() {
             autoFocus
           />
           <div className="field">
-            <select
-              className="select"
-              value={mode}
-              title={!liveTarget ? 'Set a Live Target (WS upstream) in the sidebar first' : ''}
-              onChange={e => setMode(e.target.value as ChannelMode)}
-            >
-              <option value="mock">Mock</option>
-              <option value="live" disabled={!liveTarget}>Live</option>
-              <option value="record">Record</option>
-              <option value="mixed" disabled={!liveTarget}>Mixed</option>
-            </select>
+            <ChannelModeSelect value={mode} liveTarget={liveTarget} onChange={setMode} label="Mode for the new channel" />
             <button type="button" className="btn icon" onClick={handleSave} disabled={saving} title="Save channel">
               <Check size={14} />
             </button>
@@ -138,8 +129,8 @@ export function SavedChannelsPanel() {
               <span className="min-w-0 flex-1 truncate font-mono text-[11.5px]" title={cfg.channel}>
                 {cfg.channel}
               </span>
-              <span className="px-1.5 py-0.5 rounded-sm border border-line text-[10px] uppercase text-fg-2">
-                {cfg.mode || defaultChannelMode(liveTarget)}
+              <span className="px-1.5 py-0.5 rounded-sm border border-line text-[10px] text-fg-2" title={CHANNEL_MODE_HINTS[cfg.mode || defaultChannelMode(liveTarget)]}>
+                {CHANNEL_MODE_LABELS[cfg.mode || defaultChannelMode(liveTarget)]}
               </span>
               <button
                 type="button"

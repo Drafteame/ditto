@@ -5,12 +5,12 @@ Ditto stores WebSocket behavior per logical channel in
 dispatched (`socket.Hub.Dispatch`), as described in
 [ADR 0001](adr/0001-channel-modes-via-dispatch-rendered.md).
 
-| Mode | Local dispatch | Live upstream | Recording | Notes |
-|---|---:|---:|---:|---|
-| `mock` | yes | no | no | Default for channels without saved config when no Live Target is set. |
-| `live` | no | yes | no | Local sequence/template/manual dispatch is suppressed. |
-| `record` | no | no | yes | Reserves channel recording config without local mock injection. |
-| `mixed` | yes | yes | yes | Live traffic passes through and local injections still use adapters. Default for channels without saved config when a Live Target is set. |
+| Mode | Shown as | Local dispatch | Live upstream | Recorded | Notes |
+|---|---|---:|---:|---:|---|
+| `mock` | Fake only | yes | no | no | Default for channels without saved config when no Live Target is set. |
+| `live` | Real only | no | yes | yes | Local sequence/template/manual dispatch is suppressed. |
+| `mixed` | Real + fake | yes | yes | yes | Live traffic passes through and local injections still use adapters. Default for channels without saved config when a Live Target is set. |
+| `record` | Record (legacy) | no | no | no | Kept so saved configs still load. It has no traffic to record; the dashboard offers it only to a channel that already has it. |
 
 When local dispatch is suppressed, callers receive a non-fatal dispatch result
 with an error message such as `channel mode live suppressed local dispatch`.

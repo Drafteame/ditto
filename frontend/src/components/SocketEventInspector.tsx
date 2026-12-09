@@ -6,6 +6,8 @@ import { CodeBlock } from './CodeBlock'
 import { DownloadCapture } from './PayloadTools'
 import { decodePayloadText, formatBytes } from '../payload'
 import { errorMessage } from '../errors'
+import { resendSocketEvent, saveAsTemplate, type SocketEventCopy } from '../actions'
+import { Bookmark, Send } from './icons'
 
 type SocketEvent = Pick<LogEvent, 'type' | 'method' | 'path' | 'timestamp'> & Partial<LogEvent>
 type InspectorTab = 'overview' | 'payload' | 'frame' | 'delivery'
@@ -83,8 +85,13 @@ export function SocketEventInspector({ entry }: { entry: SocketEvent }) {
   const raw = decodePayloadText(payloadMeta) ?? entry.request_body ?? entry.response_body ?? ''
   const pretty = entry.decoded_payload || ''
   const tabs: InspectorTab[] = ['overview', 'payload', 'frame', 'delivery']
+  const copy = eventCopy(entry)
 
   return <>
+    {copy && <div className="socket-inspector-actions">
+      <button type="button" className="btn ghost" onClick={() => void resendSocketEvent(copy)} title={`Send this payload to ${copy.channel} again`}><Send /> Resend</button>
+      <button type="button" className="btn ghost" onClick={() => saveAsTemplate(copy)} title="Open it as a new event template"><Bookmark /> Save as template</button>
+    </div>}
     <div className="tabs">{tabs.map(name => <button type="button" key={name} className={tab === name ? 'active' : ''} onClick={() => setTab(name)}>{name[0].toUpperCase() + name.slice(1)}</button>)}</div>
     <div className="drawer-body socket-inspector-body">
       {tab === 'overview' && <div className="log-overview">
@@ -152,4 +159,19 @@ export function SocketEventInspector({ entry }: { entry: SocketEvent }) {
       </div>}
     </div>
   </>
+}
+
+/**
+ * The payload an event carried, for Resend and Save as template: events Ditto
+ * dispatched and events the real backend sent, when decoded to JSON.
+ */
+function eventCopy(entry: SocketEvent): SocketEventCopy | null {
+  const sent = entry.method === 'DISPATCH' || (entry.method === 'FRAME' && entry.direction === 'upstream_to_ditto')
+  const channel = entry.channel || entry.path
+  if (!sent || !channel || !entry.decoded_payload || entry.decoded_truncated) return null
+  try {
+    return { channel, payload: JSON.parse(entry.decoded_payload), type_name: entry.type_name || undefined }
+  } catch {
+    return null
+  }
 }

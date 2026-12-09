@@ -11,6 +11,7 @@ interface RecordingStore {
   loadRecordings: () => Promise<void>
   startRecording: (name: string, description?: string) => Promise<void>
   stopRecording: (id: string) => Promise<void>
+  deleteRecording: (id: string) => Promise<void>
 }
 
 function normalizeManifest(manifest: RecordingManifest): RecordingManifest {
@@ -48,6 +49,10 @@ export const useRecordingStore = create<RecordingStore>((set, get) => ({
   },
   stopRecording: async (id) => {
     await api.stopRecording(id)
+    await get().loadRecordings()
+  },
+  deleteRecording: async (id) => {
+    await api.deleteRecording(id)
     await get().loadRecordings()
   },
 }))

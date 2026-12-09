@@ -248,6 +248,10 @@ export function startRecording(req: { name: string; description?: string }): Pro
   return request('/recordings', { method: 'POST', json: req })
 }
 
+export function deleteRecording(id: string): Promise<void> {
+  return request(`/recordings/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}
+
 export function stopRecording(id: string): Promise<RecordingManifest> {
   return request(`/recordings/${encodeURIComponent(id)}/stop`, { method: 'POST' })
 }

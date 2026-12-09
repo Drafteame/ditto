@@ -1060,8 +1060,7 @@ func (h *Hub) isRecordingMode(channel string) bool {
 	if h.modes == nil {
 		return false
 	}
-	mode := h.modes.Get(channel).Mode
-	return mode == channelmode.Record || mode == channelmode.Mixed
+	return channelmode.Records(h.modes.Get(channel).Mode)
 }
 
 func (h *Hub) forwardLiveFromClient(ctx context.Context, client *Client, channel string, typ websocket.MessageType, data []byte, dispatchID string) {
@@ -1076,9 +1075,9 @@ func (h *Hub) forwardLiveFromClient(ctx context.Context, client *Client, channel
 	h.live.ForwardFromClientWithID(ctx, channel, typ, data, client, dispatchID)
 }
 
-// recordClientFrame records a client's frame on a mixed channel.
+// recordClientFrame records a client's frame on a recorded channel.
 func (h *Hub) recordClientFrame(client *Client, channel string, typ websocket.MessageType, data []byte) {
-	if h.recorder == nil || h.modes.Get(channel).Mode != channelmode.Mixed {
+	if h.recorder == nil || !channelmode.Records(h.modes.Get(channel).Mode) {
 		return
 	}
 	h.recorder.Record(recording.Input{

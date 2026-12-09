@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { EventSequence, PlayerEvent, PlayerState } from '../types'
 import { Pause, Play, Stop } from './icons'
 
@@ -14,7 +15,9 @@ interface SequencePlayerViewProps {
   sequence: EventSequence
   state?: PlayerState
   waitingEvent?: PlayerEvent
-  onPlay: () => Promise<void>
+  /** Values the steps use, with their defaults; asked for before Play. */
+  variables: { name: string; default: string }[]
+  onPlay: (vars: Record<string, string>) => Promise<void>
   onPause: () => Promise<void>
   onStop: () => Promise<void>
   onSeek: (step: number) => Promise<void>
@@ -25,6 +28,7 @@ export function SequencePlayerView({
   sequence,
   state,
   waitingEvent,
+  variables,
   onPlay,
   onPause,
   onStop,
@@ -38,6 +42,8 @@ export function SequencePlayerView({
   const canPause = status === 'playing'
   const canStop = status === 'playing' || status === 'paused'
   const waitingDelay = waitingEvent?.step_index === current ? waitingEvent.delay_ms : undefined
+  // The parent keys this view by sequence, so values start from the defaults.
+  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(variables.map(variable => [variable.name, variable.default])))
 
   return (
     <section className="sequence-player">
@@ -72,8 +78,24 @@ export function SequencePlayerView({
         })}
       </div>
 
+      {variables.length > 0 && (
+        <div className="sequence-vars">
+          {variables.map(variable => (
+            <label key={variable.name}>
+              <span>{variable.name}</span>
+              <input
+                className="input"
+                value={values[variable.name] ?? ''}
+                onChange={e => setValues(current => ({ ...current, [variable.name]: e.target.value }))}
+                placeholder={variable.default || 'value'}
+              />
+            </label>
+          ))}
+        </div>
+      )}
+
       <div className="transport">
-        <button type="button" className="btn primary" onClick={onPlay}>
+        <button type="button" className="btn primary" onClick={() => onPlay(changedValues(variables, values))}>
           <Play /> Play
         </button>
         <button type="button" className="btn ghost" onClick={onPause} disabled={!canPause}>
@@ -97,4 +119,11 @@ export function SequencePlayerView({
       {state?.last_error && <div className="socket-error">{state.last_error}</div>}
     </section>
   )
+}
+
+/** Only the values changed from their defaults: an unchanged one must not override a step's own value. */
+function changedValues(variables: { name: string; default: string }[], values: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(variables
+    .filter(variable => (values[variable.name] ?? '') !== '' && values[variable.name] !== variable.default)
+    .map(variable => [variable.name, values[variable.name]]))
 }

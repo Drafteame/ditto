@@ -150,7 +150,7 @@ To passthrough or record traffic against a real backend, set the upstream WebSoc
 
 The flag also works in headless mode. You can also set it from the Live Target field in the dashboard's Realtime sidebar, which saves it for later launches; an explicit flag overrides the saved value for that run (see [Flags](#flags)).
 
-Per-channel modes (`mock`, `live`, `record`, `mixed`) are configured from Realtime → Sockets. See [docs/CHANNEL_MODES.md](docs/CHANNEL_MODES.md) and [docs/RECORDINGS.md](docs/RECORDINGS.md) for the on-disk recording format.
+Per-channel modes are configured from Realtime → Sockets: **Fake only** (`mock`), **Real only** (`live`) and **Real + fake** (`mixed`). A recording captures the channels in Real only or Real + fake. See [docs/CHANNEL_MODES.md](docs/CHANNEL_MODES.md) and [docs/RECORDINGS.md](docs/RECORDINGS.md) for the on-disk recording format.
 
 Full roadmap and milestone-by-milestone breakdown: see the v1.8 section in [ROADMAP.md](ROADMAP.md). Architecture, filesystem layout, and adapter profile spec: [docs/WEBSOCKET_ARCHITECTURE.md](docs/WEBSOCKET_ARCHITECTURE.md).
 

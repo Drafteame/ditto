@@ -3,8 +3,10 @@ import * as api from '../../api'
 import { useSchemaStore } from '../../stores/useSchemaStore'
 import { buildAdapterOptions, useSocketStore } from '../../stores/useSocketStore'
 import { showToast } from '../../stores/useToastStore'
-import { Send } from '../icons'
+import { Bookmark, Send } from '../icons'
+import { saveAsTemplate } from '../../actions'
 import { errorMessage } from '../../errors'
+import { reportDispatch } from '../../dispatchToast'
 
 const DEFAULT_PAYLOAD = `{
   "type": "example.event",
@@ -58,11 +60,7 @@ export function ManualDispatch({ channel, onChannelChange: setChannel, visibleCh
         adapter,
         type_name: typeName || undefined,
       })
-      const dropped = result.dropped?.length ?? 0
-      const errors = result.errors?.length ?? 0
-      const suffix = dropped || errors ? `, ${dropped} dropped, ${errors} errors` : ''
-      const detail = result.errors?.[0] ? `: ${result.errors[0]}` : result.dropped?.[0] ? `: dropped ${result.dropped[0]}` : ''
-      showToast(`Queued for ${result.delivered} client${result.delivered === 1 ? '' : 's'}${suffix}${detail}`)
+      reportDispatch(result, selectedChannel)
     } catch (err) {
       showToast(`Dispatch failed: ${errorMessage(err)}`, 'warn')
     } finally {
@@ -159,6 +157,20 @@ export function ManualDispatch({ channel, onChannelChange: setChannel, visibleCh
       </label>
       {jsonError && <div className="socket-error">{jsonError}</div>}
       <div className="socket-actions">
+        <button
+          type="button"
+          className="btn ghost"
+          onClick={() => {
+            try {
+              saveAsTemplate({ channel: channel.trim(), payload: JSON.parse(payload), adapter, type_name: typeName || undefined })
+            } catch (err) {
+              setJsonError(`Invalid JSON: ${errorMessage(err)}`)
+            }
+          }}
+          title="Keep this event as a reusable template"
+        >
+          <Bookmark /> Save as template
+        </button>
         <button
           type="button"
           className="btn primary"

@@ -73,6 +73,9 @@ from decoded payloads when schemas are available.
   frames in mixed mode and Ditto -> client local dispatches after adapter
   wrapping.
 
+A recording captures every channel in live or mixed mode (and the legacy
+`record` mode). Mock channels have no real traffic and are not recorded.
+
 M5 records four frame sources:
 
 - upstream -> Ditto live frames, with `direction: "upstream"`;

@@ -238,7 +238,7 @@ func (r *Recorder) Start(name, description string) (Manifest, error) {
 	r.active = session
 	if r.modes != nil {
 		for _, cfg := range r.modes.Snapshot() {
-			if cfg.Mode == channelmode.Record || cfg.Mode == channelmode.Mixed {
+			if channelmode.Records(cfg.Mode) {
 				session.ensureChannel(cfg.Channel, cfg.RateCapHz, "")
 			}
 		}
@@ -360,10 +360,11 @@ func (r *Recorder) Record(input Input) {
 	}
 }
 
-// HandleModeChange adds a channel switched to record or mixed mode to the
-// active recording. Register it with channelmode.Registry.OnChange.
+// HandleModeChange adds a channel switched to a recorded mode (see
+// channelmode.Records) to the active recording. Register it with
+// channelmode.Registry.OnChange.
 func (r *Recorder) HandleModeChange(cfg channelmode.Config) {
-	if cfg.Mode != channelmode.Record && cfg.Mode != channelmode.Mixed {
+	if !channelmode.Records(cfg.Mode) {
 		return
 	}
 	r.mu.Lock()

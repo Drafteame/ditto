@@ -7,7 +7,10 @@ import type { LogKind } from './logStream'
 import { useLogStore } from './stores/useLogStore'
 import { useMockStore } from './stores/useMockStore'
 import { showToast } from './stores/useToastStore'
-import type { LogEvent } from './types'
+import type { EventTemplate, LogEvent } from './types'
+import { useEventTemplateStore } from './stores/useEventTemplateStore'
+import { draftFromEvent, requiredTemplateVariables } from './templateDraft'
+import { reportDispatch, templateDispatchError } from './dispatchToast'
 import { errorMessage } from './errors'
 
 /** Selects a log event and loads its full detail into the drawer. */
@@ -87,4 +90,48 @@ export function clearActiveLog() {
 /** Closes the event drawer. Modals close themselves on Escape first. */
 export function closeDrawer() {
   useLogStore.getState().selectLog(null)
+}
+
+/** A socket event worth sending again or keeping: what was sent, and where. */
+export interface SocketEventCopy {
+  channel: string
+  payload: unknown
+  adapter?: string
+  type_name?: string
+}
+
+/** Opens the event template editor with a copy of an event. */
+export function saveAsTemplate(event: SocketEventCopy) {
+  useEventTemplateStore.getState().setDraft(draftFromEvent(event))
+  useAppUiStore.getState().setActiveView('templates')
+}
+
+/** Sends an event to its channel again. */
+export async function resendSocketEvent(event: SocketEventCopy) {
+  try {
+    const result = await api.dispatchSocketEvent({ channel: event.channel, payload: event.payload, adapter: event.adapter, type_name: event.type_name })
+    reportDispatch(result, event.channel)
+  } catch (err) {
+    showToast(`Resend failed: ${errorMessage(err)}`, 'warn')
+  }
+}
+
+/**
+ * Sends a template with its variables' defaults. A template that needs
+ * values opens in the Sockets view's template form instead.
+ */
+export async function sendTemplate(template: EventTemplate) {
+  const required = requiredTemplateVariables(template)
+  if (required.length) {
+    useEventTemplateStore.getState().requestTemplate(template.id)
+    useAppUiStore.getState().setActiveView('sockets')
+    showToast(`Fill in ${required.join(', ')} to send ${template.name}`)
+    return
+  }
+  const vars = Object.fromEntries((template.variables ?? []).filter(variable => variable.default).map(variable => [variable.name, variable.default]))
+  try {
+    reportDispatch(await useEventTemplateStore.getState().dispatchTemplate(template.id, vars), template.channel)
+  } catch (err) {
+    showToast(templateDispatchError(err), 'warn')
+  }
 }
