@@ -41,6 +41,13 @@ export const RecordingsView = memo(function RecordingsView() {
   const selectedRecording = selectedId ? recordings.find(item => item.id === selectedId) ?? null : null
   // An active recording's duration keeps counting.
   const now = useNow(recordings.some(item => !item.stopped_at) ? 1000 : null)
+  // The recorder writes an active recording's counts to disk every 2s;
+  // reload at that pace so they move while it records.
+  useEffect(() => {
+    if (!activeId) return
+    const timer = setInterval(() => void loadRecordings(), 2000)
+    return () => clearInterval(timer)
+  }, [activeId, loadRecordings])
   const totalEvents = useMemo(
     () => recordings.reduce((sum, item) => sum + item.channels.reduce((inner, ch) => inner + ch.events, 0), 0),
     [recordings],
@@ -314,7 +321,7 @@ function recordedFrameEvent(frame: RecordedFrame, startedAt: string) {
 async function makeTimeline(manifest: RecordingManifest) {
   try {
     const { timeline, skipped, truncated } = await api.recordingTimeline(manifest.id)
-    await openTimelines()
+    await openTimelines(timeline.id)
     const notes = [skipped ? `${skipped} other frames left out` : '', truncated ? `cut at ${timeline.steps.length} steps` : ''].filter(Boolean)
     showToast(`Timeline "${timeline.name}" created with ${timeline.steps.length} steps${notes.length ? ` (${notes.join(', ')})` : ''}`)
   } catch (err) {

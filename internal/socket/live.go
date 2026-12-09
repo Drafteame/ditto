@@ -30,6 +30,8 @@ type LiveTargets struct {
 	target  string
 	persist func(string) error
 	changed chan struct{}
+	// listeners run after every change.
+	listeners []func()
 }
 
 // NewLiveTargets returns the upstream WebSocket target, initially target.
@@ -59,11 +61,22 @@ func (m *LiveTargets) SetTarget(target string) error {
 	m.target = target
 	close(m.changed)
 	m.changed = make(chan struct{})
+	listeners := append([]func(){}, m.listeners...)
 	m.mu.Unlock()
+	for _, listener := range listeners {
+		listener()
+	}
 	if m.persist != nil {
 		return m.persist(target)
 	}
 	return nil
+}
+
+// OnChange registers fn to run after every target change.
+func (m *LiveTargets) OnChange(fn func()) {
+	m.mu.Lock()
+	m.listeners = append(m.listeners, fn)
+	m.mu.Unlock()
 }
 
 // Snapshot returns the current target and a channel closed on its next
@@ -102,6 +115,13 @@ type liveSubKey struct{ clientID, subID string }
 
 func newLiveBridge(targets *LiveTargets, hub *Hub) *liveBridge {
 	return &liveBridge{targets: targets, hub: hub, chans: make(map[string]*liveChannel)}
+}
+
+// has reports whether channel already has a live upstream lifecycle.
+func (b *liveBridge) has(channel string) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.chans[channel] != nil
 }
 
 // Subscribe attaches client to channel and keeps its subscribe frame, sent

@@ -61,7 +61,9 @@ with their mode and optional `rate_cap_hz`, then shown both in the sidebar and
 in the Sockets view's Channel modes list.
 
 Calling `Get` for an unregistered channel returns the implicit default:
-`mixed` when a Live Target is set, `mock` otherwise. Explicitly saving a channel as `mock` keeps it in the registry; use
+`mixed` when a Live Target is set, `mock` otherwise. When a Live Target is set while
+apps are subscribed to such a channel, their open subscriptions are sent to the
+real backend right away, as for an explicit switch to `mixed`. Explicitly saving a channel as `mock` keeps it in the registry; use
 the sidebar delete action or `DELETE /__ditto__/api/channel-modes?channel=...`
 to remove it.
 

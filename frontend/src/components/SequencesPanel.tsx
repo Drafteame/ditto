@@ -40,6 +40,17 @@ const DEFAULT_PAYLOAD = `{
   "sentAt": "{{now}}"
 }`
 
+/**
+ * Picks a step's event. A step's payload overrides its saved event's, so the
+ * untouched example payload is dropped when a saved event is picked, and put
+ * back when the step returns to an empty inline event.
+ */
+function eventChoice(step: StepDraft, templateRef: string): Partial<StepDraft> {
+  if (templateRef && step.payload === DEFAULT_PAYLOAD) return { template_ref: templateRef, payload: '' }
+  if (!templateRef && !step.payload.trim()) return { template_ref: '', payload: DEFAULT_PAYLOAD }
+  return { template_ref: templateRef }
+}
+
 function draftFromSequence(sequence?: EventSequence): SequenceDraft {
   return {
     id: sequence?.id,
@@ -95,7 +106,8 @@ export const SequencesPanel = memo(function SequencesPanel() {
   const onSeek = (id: string, step: number) => report('Seek', store.seekSequence(id, step))
   const onSpeed = (id: string, speed: number) => report('Speed change', store.setSequenceSpeed(id, speed))
   const [draft, setDraft] = useState<SequenceDraft | null>(null)
-  const [openPlayerId, setOpenPlayerId] = useState<string | null>(sequences[0]?.id ?? null)
+  const openPlayerId = useSequenceStore(state => state.openId)
+  const setOpenPlayerId = useSequenceStore(state => state.setOpenId)
   const confirm = useConfirm()
   const selectedSequence = useMemo(
     () => sequences.find(sequence => sequence.id === openPlayerId) ?? sequences[0] ?? null,
@@ -368,7 +380,7 @@ function SequenceEditorModal({
                       <input className="input" type="number" min="0" value={step.delay_ms} onChange={e => updateStep(index, { delay_ms: Number(e.target.value) })} aria-label={`Step ${index + 1} delay in ms`} />
                       <span>ms</span>
                     </label>
-                    <select className="select" value={step.template_ref} onChange={e => updateStep(index, { template_ref: e.target.value })} aria-label={`Step ${index + 1} event`}>
+                    <select className="select" value={step.template_ref} onChange={e => updateStep(index, eventChoice(step, e.target.value))} aria-label={`Step ${index + 1} event`}>
                       <option value="">Inline event</option>
                       {templates.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                     </select>
