@@ -168,7 +168,8 @@ func (b *liveBridge) Attach(channel string, client *Client) *liveChannel {
 	}
 	b.mu.Lock()
 	ch := b.chans[channel]
-	if ch == nil {
+	created := ch == nil
+	if created {
 		ctx, cancel := context.WithCancel(context.Background())
 		ch = &liveChannel{
 			channel: channel,
@@ -180,12 +181,16 @@ func (b *liveBridge) Attach(channel string, client *Client) *liveChannel {
 			subs:    make(map[liveSubKey]adapter.Message),
 		}
 		b.chans[channel] = ch
-		go ch.run()
 	}
 	ch.mu.Lock()
 	ch.clients[client.id] = client
 	ch.mu.Unlock()
 	b.mu.Unlock()
+	// Started only once the client is in, so the first dial uses its
+	// subprotocols and headers.
+	if created {
+		go ch.run()
+	}
 	return ch
 }
 
