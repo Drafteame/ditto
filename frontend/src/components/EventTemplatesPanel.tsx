@@ -1,21 +1,19 @@
 import { memo, useMemo, useState } from 'react'
-import type { EventTemplate, EventTemplateVariable, SchemaTypeDescriptor } from '../types'
+import type { EventTemplate, EventTemplateVariable } from '../types'
 import { Braces, Edit, Plus, Refresh, Send, Trash, X } from './icons'
 import { useConfirm } from './ConfirmDialog'
-import { useSocketStore, buildAdapterOptions } from '../stores/useSocketStore'
 import { detectTemplateVariables, isBuiltinVariable } from '../templateVars'
 import { showToast } from '../stores/useToastStore'
 import { useShallow } from 'zustand/react/shallow'
 import { useEventTemplateStore } from '../stores/useEventTemplateStore'
-import { useSchemaStore } from '../stores/useSchemaStore'
 import { Modal } from './Modal'
 import { errorMessage } from '../errors'
 import { draftFromTemplate, type TemplateDraft } from '../templateDraft'
 import { sendTemplate } from '../actions'
+import { EventForm } from './EventForm'
 
 
 export const EventTemplatesPanel = memo(function EventTemplatesPanel() {
-  const schemaTypes = useSchemaStore(state => state.types)
   const { templates, loading, error, onRefresh, onSave, onDelete, draft, setDraft } = useEventTemplateStore(useShallow(state => ({
     templates: state.templates,
     loading: state.loading,
@@ -101,7 +99,6 @@ export const EventTemplatesPanel = memo(function EventTemplatesPanel() {
       {draft && (
         <TemplateEditorModal
           draft={draft}
-          schemaTypes={schemaTypes}
           onClose={() => setDraft(null)}
           onSave={async (next) => {
             await onSave(next, draft.id)
@@ -116,20 +113,16 @@ export const EventTemplatesPanel = memo(function EventTemplatesPanel() {
 
 function TemplateEditorModal({
   draft,
-  schemaTypes,
   onClose,
   onSave,
 }: {
   draft: TemplateDraft
-  schemaTypes: SchemaTypeDescriptor[]
   onClose: () => void
   onSave: (template: Partial<EventTemplate>) => Promise<void>
 }) {
   const [state, setState] = useState(draft)
   const [saving, setSaving] = useState(false)
   const [jsonError, setJsonError] = useState('')
-  const adapterProfiles = useSocketStore(store => store.adapterProfiles)
-  const adapterOptions = useMemo(() => buildAdapterOptions(adapterProfiles), [adapterProfiles])
 
   const detectedVariables = useMemo(() => detectTemplateVariables(state.payload), [state.payload])
 
@@ -223,41 +216,11 @@ function TemplateEditorModal({
               <input className="input" value={state.name} onChange={e => setState({ ...state, name: e.target.value })} />
             </label>
             <label>
-              <span>Channel</span>
-              <input className="input" value={state.channel} onChange={e => setState({ ...state, channel: e.target.value })} placeholder="/events/tickets" />
-            </label>
-            <label>
-              <span>Adapter</span>
-              <select className="select" value={state.adapter} onChange={e => setState({ ...state, adapter: e.target.value })}>
-                <option value="">Client default</option>
-                {adapterOptions.map(option => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>Payload type</span>
-              <select className="select" value={state.type_name} onChange={e => setState({ ...state, type_name: e.target.value })}>
-                <option value="">Raw JSON</option>
-                {schemaTypes.map(type => (
-                  <option key={type.full_name} value={type.full_name}>{type.full_name}</option>
-                ))}
-              </select>
+              <span>Description</span>
+              <input className="input" value={state.description} onChange={e => setState({ ...state, description: e.target.value })} />
             </label>
           </div>
-          <label className="template-description">
-            <span>Description</span>
-            <input className="input" value={state.description} onChange={e => setState({ ...state, description: e.target.value })} />
-          </label>
-          <label className="socket-json-label">
-            <span>Payload JSON</span>
-            <textarea
-              className="socket-json template-json"
-              value={state.payload}
-              spellCheck={false}
-              onChange={e => setState({ ...state, payload: e.target.value })}
-            />
-          </label>
+          <EventForm value={state} onChange={patch => setState(current => ({ ...current, ...patch }))} />
           <div className="template-vars-head">
             <div className="panel-label">Variables</div>
             <button type="button" className="btn ghost" onClick={addDetectedVariables}>

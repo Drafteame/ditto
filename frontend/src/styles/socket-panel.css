@@ -366,7 +366,7 @@
 }
 .socket-form-row label span,
 .socket-type-label span,
-.socket-json-label span {
+.socket-json-label > label {
   color: var(--fg-2);
   font-size: 11px;
   font-weight: 600;
@@ -407,23 +407,9 @@
 .socket-json-label {
   margin-top: 10px;
 }
-.socket-json {
-  width: 100%;
-  min-height: 180px;
-  resize: vertical;
-  padding: 10px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--line);
-  background: var(--bg-code);
-  color: var(--fg-0);
-  outline: none;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.5;
-}
-.socket-json:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--accent) 20%, transparent);
+/* A JSON editor for small objects such as variables. */
+.compact-json .json-editor textarea {
+  min-height: 84px;
 }
 .socket-actions {
   margin-top: 10px;
@@ -844,13 +830,10 @@
   gap: 10px;
 }
 .template-description,
-.template-json,
+.event-form,
 .template-vars-head,
 .template-variable-list {
   margin-top: 10px;
-}
-.template-json {
-  min-height: 220px;
 }
 .template-variable-list {
   display: flex;
