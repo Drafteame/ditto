@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"sync"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -35,11 +36,10 @@ func runDesktop(srv *server.Server, cfg server.Config, portFromFlag bool) {
 		printStartup(srv.Store.All(), srv.Port(), srv.Info.Target, cfg.MocksDir, cfg.HTTPS, srv.CertPath, true)
 	}
 
-	app := &DittoApp{
-		srv:    srv,
-		port:   srv.Port(),
-		scheme: scheme,
-	}
+	app := &desktop
+	app.srv = srv
+	app.port = srv.Port()
+	app.scheme = scheme
 
 	bgColor := &options.RGBA{R: 13, G: 17, B: 23, A: 255} // #0d1117
 
@@ -64,14 +64,33 @@ func runDesktop(srv *server.Server, cfg server.Config, portFromFlag bool) {
 
 // DittoApp holds the Wails window's lifecycle hooks.
 type DittoApp struct {
+	mu     sync.Mutex
 	ctx    context.Context
 	srv    *server.Server
 	port   int
 	scheme string
 }
 
+// desktop is the one window; the server reaches it through desktopQuit.
+var desktop DittoApp
+
+// desktopQuit returns what closes the window, for after an update is
+// installed.
+func desktopQuit() func() {
+	return func() {
+		desktop.mu.Lock()
+		ctx := desktop.ctx
+		desktop.mu.Unlock()
+		if ctx != nil {
+			runtime.Quit(ctx)
+		}
+	}
+}
+
 func (a *DittoApp) startup(ctx context.Context) {
+	a.mu.Lock()
 	a.ctx = ctx
+	a.mu.Unlock()
 }
 
 // domReady tells the loader page (desktop/index.html) where the dashboard

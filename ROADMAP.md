@@ -304,6 +304,6 @@ Features not currently prioritized. Will be re-evaluated after v1.3.
 - **Record mode** (HTTP): bulk-capture all proxied HTTP responses as mock files automatically. (WS recording is covered by v1.8.)
 - **Homebrew tap**: `brew install draftea/tap/ditto` for one-line install on macOS.
 - **Code signing + notarization**: Apple Developer Program signing to remove the Gatekeeper warning on first launch.
-- **Auto-update mechanism**: check for new versions and prompt to update in place.
+- ~~**Auto-update mechanism**: check for new versions and prompt to update in place.~~ Delivered: the banner's **Update** button installs the release and restarts the desktop app.
 - **Multi-target routing**: route different path prefixes to different backends (`/users/*` → service A, `/bets/*` → service B).
 - **Config file**: YAML/JSON config as an alternative to CLI flags for complex setups.

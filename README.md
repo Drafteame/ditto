@@ -37,6 +37,12 @@ Extract the `.tar.gz` and run `./ditto`.
 
 Extract the `.zip` and run `ditto.exe`. The desktop app opens automatically.
 
+### Updating
+
+The desktop app checks for a new release when it opens and every 6 hours. When there is one, a banner offers **Update**: Ditto downloads the release, checks it against the release's `checksums.txt`, puts it in place of the current app, and restarts on the same port. Your mocks and settings are kept.
+
+The banner offers **Download** instead when the app cannot replace itself: the headless build, an app in a folder you cannot write to, or a macOS app run straight from Downloads (move it to Applications first). If an update fails, the current app is left as it was.
+
 ### Build from source
 
 Requires [Go](https://go.dev/dl/) 1.26+ and Node.js 22+.

@@ -189,6 +189,11 @@ export function fetchUpdateCheck(): Promise<UpdateInfo> {
   return request('/update-check')
 }
 
+/** Installs the latest release; Ditto then quits and the new version opens. */
+export function installUpdate(): Promise<{ version: string }> {
+  return request('/update/install', { method: 'POST', json: {} })
+}
+
 export async function fetchQR(): Promise<{ blob: Blob; url: string }> {
   const res = await fetch(`${API_BASE}/qr`)
   if (!res.ok) throw await apiError(res)

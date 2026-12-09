@@ -68,6 +68,10 @@ type Deps struct {
 	// port and target changes.
 	Listener Listener
 	Settings *appdata.SettingsStore
+
+	// Quit closes the desktop app so an installed update can start; nil
+	// (headless or browser builds) keeps updates to the download link.
+	Quit func()
 }
 
 // API holds the endpoints' dependencies; its methods are the handlers.
@@ -114,6 +118,7 @@ func (a *API) routes() *http.ServeMux {
 
 	mux.HandleFunc("PUT "+p+"/target/save", a.saveTarget)
 	mux.HandleFunc("GET "+p+"/update-check", a.checkUpdate)
+	mux.HandleFunc("POST "+p+"/update/install", a.installUpdate)
 	mux.HandleFunc("GET "+p+"/qr", a.qrCode)
 	mux.HandleFunc("POST "+p+"/open-browser", a.openDashboard)
 	mux.HandleFunc("POST "+p+"/open-url", a.openURL)
