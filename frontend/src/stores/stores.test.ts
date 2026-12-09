@@ -7,6 +7,8 @@ import { useLogStore } from './useLogStore'
 import { useMockStore } from './useMockStore'
 import { sequenceErrorMessage, useSequenceStore } from './useSequenceStore'
 import { ApiError } from '../api'
+import { openTimelines } from '../actions'
+import { useAppUiStore } from './useAppUiStore'
 
 const logEvent = (n: number, overrides: Partial<LogEvent> = {}): LogEvent => ({
   id: `log-${n}`, cursor: `s:${n}`, timestamp: '', type: 'PROXY', method: 'GET', path: '/x', status: 200, duration_ms: 1,
@@ -133,5 +135,18 @@ describe('store mutations', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('name is required', { status: 400 })))
     await expect(useEventTemplateStore.getState().saveTemplate({})).rejects.toThrow('name is required')
     expect(useEventTemplateStore.getState().error).toBe('')
+  })
+})
+
+describe('openTimelines', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('shows the timelines with the given one open, as Make timeline expects', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(
+      url.endsWith('/state') ? '{"states":[]}' : '{"sequences":[{"id":"s1","name":"Odds"}]}',
+    )))
+    await openTimelines('s1')
+    expect(useSequenceStore.getState().openId).toBe('s1')
+    expect(useAppUiStore.getState().activeView).toBe('sequences')
   })
 })
