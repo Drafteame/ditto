@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { defaultChannelMode, useChannelModeStore } from '../../stores/useChannelModeStore'
 import { showToast } from '../../stores/useToastStore'
-import type { ChannelMode } from '../../types'
 import { errorMessage } from '../../errors'
+import { ChannelModeSelect } from './ChannelModeSelect'
 
-/** Mode (mock, live, record, mixed) and recording rate cap per channel. */
+/** Mode (fake only, real only, real + fake) and recording rate cap per channel. */
 export function ChannelModes({ channels: visibleChannels }: { channels: string[] }) {
   const channelModes = useChannelModeStore(state => state.modes)
   const setChannelMode = useChannelModeStore(state => state.setMode)
@@ -22,24 +22,18 @@ export function ChannelModes({ channels: visibleChannels }: { channels: string[]
             return (
               <div className="channel-mode-row" key={item}>
                 <span title={item}>{item}</span>
-                <select
-                  className="select"
+                <ChannelModeSelect
                   value={current}
-                  title={!liveTarget ? 'Set a Live Target (WS upstream) in the sidebar first' : ''}
-                  onChange={async e => {
-                    const next = e.target.value as ChannelMode
+                  liveTarget={liveTarget}
+                  label={`Mode for ${item}`}
+                  onChange={async next => {
                     try {
                       await setChannelMode(item, next, channelModes[item]?.rate_cap_hz ?? 0)
                     } catch (err) {
                       showToast(`Mode update failed: ${errorMessage(err)}`, 'warn')
                     }
                   }}
-                >
-                  <option value="mock">Mock</option>
-                  <option value="live" disabled={!liveTarget}>Live</option>
-                  <option value="record">Record</option>
-                  <option value="mixed" disabled={!liveTarget}>Mixed</option>
-                </select>
+                />
                 <ChannelRateCapInput
                   key={channelModes[item]?.rate_cap_hz ?? 0}
                   value={channelModes[item]?.rate_cap_hz ?? 0}
@@ -85,7 +79,8 @@ function ChannelRateCapInput({
       type="number"
       min="0"
       value={draft}
-      title="Recording rate cap (Hz), 0 disables"
+      aria-label="Recording rate cap, frames per second"
+      title="Most frames per second to record on this channel; 0 records all"
       onChange={e => setDraft(e.target.value)}
       onBlur={commit}
       onKeyDown={e => {
