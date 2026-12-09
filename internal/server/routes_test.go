@@ -63,6 +63,8 @@ func TestRouteTableCharacterization(t *testing.T) {
 		"/__ditto__/api/socket/clients",
 		"/__ditto__/api/socket/dispatch",
 		"/__ditto__/api/socket/live-target",
+		"/__ditto__/api/subscribe-rules",
+		"/__ditto__/api/subscribe-rules/missing",
 		"/__ditto__/api/target",
 		"/__ditto__/api/target/save",
 		"/favicon.ico",

@@ -24,6 +24,7 @@ import type {
   SocketClientsResponse,
   SocketDispatchRequest,
   SocketDispatchResult,
+  SubscribeRule,
   UpdateInfo,
   LogEvent,
   LogHistory,
@@ -290,6 +291,22 @@ export async function dispatchEventTemplate(id: string, req: EventTemplateDispat
       : ''
     throw new ApiError(err.status, [missing, invalid, err.message].filter(Boolean).join(' / '), err.body)
   }
+}
+
+// Subscribe rules
+
+export function fetchSubscribeRules(): Promise<{ rules: SubscribeRule[] }> {
+  return request('/subscribe-rules')
+}
+
+export function saveSubscribeRule(rule: Omit<SubscribeRule, 'id'>, id?: string): Promise<SubscribeRule> {
+  return id
+    ? request(`/subscribe-rules/${encodeURIComponent(id)}`, { method: 'PUT', json: rule })
+    : request('/subscribe-rules', { method: 'POST', json: rule })
+}
+
+export function deleteSubscribeRule(id: string): Promise<void> {
+  return request(`/subscribe-rules/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
 // Sequences

@@ -19,6 +19,7 @@ type Layout struct {
 	AdapterProfilesDir string
 	RecordingsDir      string
 	ChannelModesDir    string
+	SubscribeRulesDir  string
 	ScenariosDir       string
 }
 
@@ -35,6 +36,7 @@ var dataSubdirs = []dataSubdir{
 	{"sequences", func(layout *Layout, path string) { layout.SequencesDir = path }},
 	{"recordings", func(layout *Layout, path string) { layout.RecordingsDir = path }},
 	{"channel_modes", func(layout *Layout, path string) { layout.ChannelModesDir = path }},
+	{"subscribe_rules", func(layout *Layout, path string) { layout.SubscribeRulesDir = path }},
 	{"scenarios", func(layout *Layout, path string) { layout.ScenariosDir = path }},
 }
 

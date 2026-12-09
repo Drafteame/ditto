@@ -992,3 +992,36 @@ func TestMixedModeLocalDispatchIsRecorded(t *testing.T) {
 		t.Fatalf("recorded raw = %s, want wrapped payload %s", raw, payload)
 	}
 }
+
+// A subscribe hook's dispatch reaches the app that just subscribed, after
+// its subscribe_ack.
+func TestSocketHubOnSubscribeRunsAfterTheAck(t *testing.T) {
+	hub := NewHub(Config{Bus: eventlog.NewBus(nil)})
+	hub.OnSubscribe(func(channel string) {
+		if _, err := hub.Dispatch(Dispatch{Channel: channel, Payload: json.RawMessage(`{"snapshot":true}`)}); err != nil {
+			t.Errorf("Dispatch() error = %v", err)
+		}
+	})
+	server := httptest.NewServer(http.HandlerFunc(hub.ServeHTTP))
+	defer server.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	conn, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(server.URL, "http")+"/?adapter=raw", nil)
+	if err != nil {
+		t.Fatalf("websocket.Dial() error = %v", err)
+	}
+	defer conn.Close(websocket.StatusNormalClosure, "")
+
+	if err := conn.Write(ctx, websocket.MessageText, []byte(`{"type":"subscribe","channel":"/odds/1"}`)); err != nil {
+		t.Fatalf("subscribe write error = %v", err)
+	}
+	for _, want := range []string{"subscribe_ack", `{"snapshot":true}`} {
+		_, data, err := conn.Read(ctx)
+		if err != nil {
+			t.Fatalf("read error = %v", err)
+		}
+		if !strings.Contains(string(data), want) {
+			t.Fatalf("frame = %s, want %s", data, want)
+		}
+	}
+}

@@ -22,6 +22,7 @@ import (
 	"ditto/internal/schema"
 	"ditto/internal/sequence"
 	"ditto/internal/socket"
+	"ditto/internal/subscriberule"
 )
 
 // Info holds metadata shown in the UI footer and connect panel.
@@ -61,6 +62,7 @@ type Deps struct {
 	Sequences   *sequence.Store
 	Player      *sequence.Player
 	Broadcaster *sequence.Broadcaster
+	Rules       *subscriberule.Store
 
 	// Listener enables the port endpoints; Settings, when set, persists
 	// port and target changes.
@@ -173,6 +175,12 @@ func (a *API) routes() *http.ServeMux {
 		mux.HandleFunc("POST "+p+"/sequences/{id}/stop", a.stopSequence)
 		mux.HandleFunc("POST "+p+"/sequences/{id}/seek", a.seekSequence)
 		mux.HandleFunc("POST "+p+"/sequences/{id}/speed", a.setSequenceSpeed)
+	}
+	if a.Rules != nil {
+		mux.HandleFunc("GET "+p+"/subscribe-rules", a.listRules)
+		mux.HandleFunc("POST "+p+"/subscribe-rules", a.createRule)
+		mux.HandleFunc("PUT "+p+"/subscribe-rules/{id}", a.updateRule)
+		mux.HandleFunc("DELETE "+p+"/subscribe-rules/{id}", a.deleteRule)
 	}
 	return mux
 }

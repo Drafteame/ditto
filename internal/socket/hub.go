@@ -105,6 +105,16 @@ type Hub struct {
 	mu      sync.RWMutex
 	clients map[string]*Client
 	nextID  atomic.Uint64
+
+	// onSubscribe runs, in its own goroutine, after each accepted subscribe.
+	onSubscribe func(channel string)
+}
+
+// OnSubscribe sets fn to run after every accepted subscribe, with the
+// subscribed channel, once the app's subscribe is acknowledged. Set it
+// before the hub serves connections.
+func (h *Hub) OnSubscribe(fn func(channel string)) {
+	h.onSubscribe = fn
 }
 
 // Client is one connected WebSocket client.
@@ -1001,6 +1011,9 @@ func (h *Hub) readLoop(ctx context.Context, client *Client) error {
 				h.live.Subscribe(channel, client, subID, frame, dispatchID)
 			} else {
 				h.forwardLiveFromClient(ctx, client, channel, typ, data, dispatchID)
+			}
+			if h.onSubscribe != nil {
+				go h.onSubscribe(channel)
 			}
 		case "unsubscribe":
 			channel, removed, empty := client.unsubscribe(subscriptionID, strings.TrimSpace(msg.Channel))

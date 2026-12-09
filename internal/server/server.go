@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -27,6 +28,7 @@ import (
 	"ditto/internal/schema"
 	"ditto/internal/sequence"
 	"ditto/internal/socket"
+	"ditto/internal/subscriberule"
 )
 
 // Config holds all the parameters needed to create and run the HTTP server.
@@ -147,6 +149,25 @@ func New(cfg Config) (*Server, error) {
 	modeRegistry.OnChange(recorder.HandleModeChange)
 	playerBroadcaster := sequence.NewBroadcaster()
 	sequencePlayer := sequence.NewPlayer(sequence.PlayerConfig{Sequences: eventSequences, Schemas: schemaRegistry, Hub: socketHub, Broadcaster: playerBroadcaster})
+	subscribeRules, err := subscriberule.NewStore(cfg.Layout.SubscribeRulesDir, bus)
+	if err != nil {
+		return nil, fmt.Errorf("failed to load subscribe rules: %w", err)
+	}
+	socketHub.OnSubscribe(func(channel string) {
+		// Rules send Ditto's own events, which a Real only channel refuses.
+		if !modeRegistry.AllowsLocalDispatch(channel) {
+			return
+		}
+		subscribeRules.Fire(channel, subscriberule.Actions{
+			SendEvent: func(eventID, channel string) error {
+				return sendSavedEvent(eventTemplates, socketHub, eventID, channel)
+			},
+			PlayTimeline: func(timelineID string) error {
+				_, err := sequencePlayer.Play(timelineID, sequence.PlayOptions{})
+				return err
+			},
+		})
+	})
 
 	var certPath, keyPath string
 	if cfg.HTTPS {
@@ -197,7 +218,7 @@ func New(cfg Config) (*Server, error) {
 		UI: cfg.UI, Info: info, Mocks: store, Bus: bus, Upstream: proxyMgr, Hub: socketHub,
 		LiveTargets: liveTargets, Adapters: adapters, Modes: modeRegistry, Recorder: recorder,
 		Schemas: schemaRegistry, Templates: eventTemplates, Sequences: eventSequences,
-		Player: sequencePlayer, Broadcaster: playerBroadcaster, Listener: srv, Settings: cfg.ConfigStore,
+		Player: sequencePlayer, Broadcaster: playerBroadcaster, Rules: subscribeRules, Listener: srv, Settings: cfg.ConfigStore,
 	})
 	return srv, nil
 }
@@ -320,4 +341,30 @@ func (s *Server) Port() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.Config.Port
+}
+
+// sendSavedEvent sends a saved event, with its variables' defaults, to
+// channel instead of its own.
+func sendSavedEvent(templates *eventtemplate.Store, hub *socket.Hub, eventID, channel string) error {
+	rendered, err := templates.Render(eventID, nil)
+	if err != nil {
+		return err
+	}
+	if len(rendered.Missing) > 0 {
+		return fmt.Errorf("saved event %s needs a default for: %s", eventID, strings.Join(rendered.Missing, ", "))
+	}
+	if len(rendered.InvalidCasts) > 0 {
+		return fmt.Errorf("saved event %s: %s", eventID, eventtemplate.DescribeInvalidCasts(rendered.InvalidCasts))
+	}
+	result, err := hub.Dispatch(socket.Dispatch{
+		Channel: channel, Adapter: rendered.Adapter, TypeName: rendered.TypeName,
+		Payload: rendered.Payload, Source: "subscribe-rule:" + eventID,
+	})
+	if err != nil {
+		return err
+	}
+	if len(result.Errors) > 0 {
+		return errors.New(result.Errors[0])
+	}
+	return nil
 }

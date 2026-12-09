@@ -17,6 +17,7 @@ import (
 	"ditto/internal/schema"
 	"ditto/internal/sequence"
 	"ditto/internal/socket"
+	"ditto/internal/subscriberule"
 )
 
 // maxJSONBody caps every JSON request body.
@@ -58,7 +59,8 @@ func statusFor(err error) int {
 	case errors.Is(err, httpmock.ErrNotFound), errors.Is(err, eventtemplate.ErrNotFound),
 		errors.Is(err, sequence.ErrNotFound), errors.Is(err, recording.ErrNotFound),
 		errors.Is(err, recording.ErrNotActive), errors.Is(err, schema.ErrPackNotFound),
-		errors.Is(err, channelmode.ErrNotFound), errors.Is(err, fs.ErrNotExist):
+		errors.Is(err, channelmode.ErrNotFound), errors.Is(err, subscriberule.ErrNotFound),
+		errors.Is(err, fs.ErrNotExist):
 		return http.StatusNotFound
 	default:
 		return http.StatusBadRequest
