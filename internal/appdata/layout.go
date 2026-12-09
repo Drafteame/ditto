@@ -20,7 +20,6 @@ type Layout struct {
 	RecordingsDir      string
 	ChannelModesDir    string
 	SubscribeRulesDir  string
-	ScenariosDir       string
 }
 
 type dataSubdir struct {
@@ -37,7 +36,6 @@ var dataSubdirs = []dataSubdir{
 	{"recordings", func(layout *Layout, path string) { layout.RecordingsDir = path }},
 	{"channel_modes", func(layout *Layout, path string) { layout.ChannelModesDir = path }},
 	{"subscribe_rules", func(layout *Layout, path string) { layout.SubscribeRulesDir = path }},
-	{"scenarios", func(layout *Layout, path string) { layout.ScenariosDir = path }},
 }
 
 // NewLayout resolves every path in the persistent data layout from root.

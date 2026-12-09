@@ -112,10 +112,7 @@ func (a *API) routes() *http.ServeMux {
 	mux.HandleFunc("POST "+p+"/mocks/{id}/toggle", a.toggleMock)
 	mux.HandleFunc("POST "+p+"/mocks/{id}/sequence/reset", a.resetMockSequence)
 
-	mux.HandleFunc("GET "+p+"/target", a.getTarget)
-	mux.HandleFunc("PUT "+p+"/target", a.setTarget)
 	mux.HandleFunc("PUT "+p+"/target/save", a.saveTarget)
-	mux.HandleFunc("POST "+p+"/config/reset", a.resetSettings)
 	mux.HandleFunc("GET "+p+"/update-check", a.checkUpdate)
 	mux.HandleFunc("GET "+p+"/qr", a.qrCode)
 	mux.HandleFunc("POST "+p+"/open-browser", a.openDashboard)
@@ -123,7 +120,6 @@ func (a *API) routes() *http.ServeMux {
 	if a.Listener != nil {
 		mux.HandleFunc("GET "+p+"/port", a.getPort)
 		mux.HandleFunc("PUT "+p+"/port", a.changePort)
-		mux.HandleFunc("GET "+p+"/port/check", a.checkPortAvailable)
 	}
 
 	if a.Hub != nil {
