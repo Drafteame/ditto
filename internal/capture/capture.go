@@ -232,7 +232,7 @@ func (rc *Writer) Payload() (string, *eventlog.Payload) {
 	headers := rc.Headers()
 	meta := &eventlog.Payload{SizeBytes: rc.totalBytes, CapturedBytes: int64(len(captured)),
 		ContentType: headers.Get("Content-Type"), Encoding: headers.Get("Content-Encoding"),
-		RawBase64: base64.StdEncoding.EncodeToString(captured)}
+		RawBase64: rawUnlessShown(body, captured)}
 	switch {
 	case decodeErr != nil && !decodedTruncated && rc.totalBytes <= int64(len(captured)):
 		meta.CaptureStatus, meta.Error = "error", decodeErr.Error()
@@ -266,7 +266,11 @@ func Payload(raw []byte, total int64, contentType, encoding string, captureErr e
 	displayBytes, supported, decodedTruncated, decodeErr := decodePayload(captured, encoding)
 	truncated = truncated || decodedTruncated
 	meta := &eventlog.Payload{SizeBytes: total, CapturedBytes: int64(len(captured)), ContentType: contentType,
-		Encoding: encoding, RawBase64: base64.StdEncoding.EncodeToString(captured)}
+		Encoding: encoding}
+	shown := func(display string) (string, *eventlog.Payload) {
+		meta.RawBase64 = rawUnlessShown(display, captured)
+		return display, meta
+	}
 	switch {
 	case captureErr != nil:
 		meta.CaptureStatus, meta.Error = "error", captureErr.Error()
@@ -287,7 +291,7 @@ func Payload(raw []byte, total int64, contentType, encoding string, captureErr e
 		meta.Error = decodeErr.Error()
 	}
 	if meta.CaptureStatus == "binary" {
-		return fmt.Sprintf("<binary request: %d bytes, content-type=%q, content-encoding=%q>", total, contentType, encoding), meta
+		return shown(fmt.Sprintf("<binary request: %d bytes, content-type=%q, content-encoding=%q>", total, contentType, encoding))
 	}
 	if (truncated || captureErr != nil) && isTextContentType(contentType) && !utf8.Valid(displayBytes) {
 		if prefix, ok := incompleteUTF8Prefix(displayBytes); ok {
@@ -295,9 +299,9 @@ func Payload(raw []byte, total int64, contentType, encoding string, captureErr e
 		}
 	}
 	if !utf8.Valid(displayBytes) {
-		return "", meta
+		return shown("")
 	}
-	return string(displayBytes), meta
+	return shown(string(displayBytes))
 }
 
 // Form parses URL-encoded or multipart form bodies into fields and file
@@ -394,4 +398,14 @@ func Form(body []byte, contentType string, inputIncomplete bool) (map[string][]s
 		return fields, files, formsTruncated
 	}
 	return nil, nil, false
+}
+
+// rawUnlessShown returns the captured bytes as Base64 only when the display
+// text is not those same bytes (binary, compressed or undecodable bodies), so
+// a plain text body is not retained twice.
+func rawUnlessShown(display string, captured []byte) string {
+	if display == string(captured) {
+		return ""
+	}
+	return base64.StdEncoding.EncodeToString(captured)
 }

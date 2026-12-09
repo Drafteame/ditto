@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"strconv"
 	"strings"
 
 	qrcode "github.com/skip2/go-qrcode"
@@ -39,29 +38,6 @@ func (a *API) dashboardURL(host string) string {
 	return fmt.Sprintf("%s://%s:%d/__ditto__/", scheme, host, info.Port)
 }
 
-func (a *API) getTarget(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]string{"target": a.Upstream.Target()})
-}
-
-// setTarget changes the proxy target for this run only.
-func (a *API) setTarget(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Target string `json:"target"`
-	}
-	if !readJSON(w, r, &req, true) {
-		return
-	}
-	if req.Target == "" {
-		http.Error(w, "target URL is required", http.StatusBadRequest)
-		return
-	}
-	if err := a.Upstream.SetTarget(req.Target); err != nil {
-		writeError(w, err)
-		return
-	}
-	w.WriteHeader(http.StatusOK)
-}
-
 // saveTarget changes the proxy target, or clears it when empty, and saves it
 // for the next run.
 func (a *API) saveTarget(w http.ResponseWriter, r *http.Request) {
@@ -78,17 +54,6 @@ func (a *API) saveTarget(w http.ResponseWriter, r *http.Request) {
 	if a.Settings != nil {
 		if err := a.Settings.SetTarget(req.Target); err != nil {
 			slog.Warn("saving the target failed", "target", req.Target, "err", err)
-		}
-	}
-	w.WriteHeader(http.StatusOK)
-}
-
-// resetSettings restores the saved settings to their defaults.
-func (a *API) resetSettings(w http.ResponseWriter, r *http.Request) {
-	if a.Settings != nil {
-		if err := a.Settings.Reset(); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
 		}
 	}
 	w.WriteHeader(http.StatusOK)
@@ -167,7 +132,6 @@ func (a *API) openURL(w http.ResponseWriter, r *http.Request) {
 
 type portResponse struct {
 	Port        int    `json:"port"`
-	Available   *bool  `json:"available,omitempty"`
 	Error       string `json:"error,omitempty"`
 	Suggestions []int  `json:"suggestions,omitempty"`
 }
@@ -175,23 +139,6 @@ type portResponse struct {
 func (a *API) getPort(w http.ResponseWriter, r *http.Request) {
 	port := a.Listener.Port()
 	writeJSON(w, http.StatusOK, portResponse{Port: port, Suggestions: suggestPorts(port)})
-}
-
-// checkPortAvailable reports whether ?port= is free, suggesting free
-// alternatives when it is not.
-func (a *API) checkPortAvailable(w http.ResponseWriter, r *http.Request) {
-	port, err := strconv.Atoi(r.URL.Query().Get("port"))
-	if err != nil {
-		http.Error(w, "invalid port", http.StatusBadRequest)
-		return
-	}
-	available := true
-	resp := portResponse{Port: port, Available: &available}
-	if err := checkPort(port); err != nil {
-		available = false
-		resp.Error, resp.Suggestions = err.Error(), suggestPorts(port)
-	}
-	writeJSON(w, http.StatusOK, resp)
 }
 
 // changePort moves the server to the new port and saves it once the move

@@ -235,3 +235,16 @@ func (w *flushErrorWriter) Header() http.Header            { return w.header }
 func (w *flushErrorWriter) WriteHeader(status int)         { w.statuses = append(w.statuses, status) }
 func (w *flushErrorWriter) Write(data []byte) (int, error) { return w.body.Write(data) }
 func (w *flushErrorWriter) FlushError() error              { w.flushes++; return w.flushErr }
+
+// A plain text body is kept once, as text; bytes the text does not show
+// (compressed or binary) are kept as Base64.
+func TestPayloadKeepsRawBytesOnlyWhenTheTextDoesNotShowThem(t *testing.T) {
+	display, metadata := Payload([]byte(`{"plain":true}`), 14, "application/json", "", nil)
+	if display != `{"plain":true}` || metadata.RawBase64 != "" {
+		t.Fatalf("plain text: display=%q raw=%q, want no raw copy", display, metadata.RawBase64)
+	}
+	_, metadata = Payload([]byte{0xff, 0x00}, 2, "application/octet-stream", "", nil)
+	if metadata.CaptureStatus != "binary" || metadata.RawBase64 != "/wA=" {
+		t.Fatalf("binary: metadata=%#v, want its bytes as Base64", metadata)
+	}
+}

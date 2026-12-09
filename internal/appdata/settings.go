@@ -85,14 +85,6 @@ func (cs *SettingsStore) SetLiveTarget(target string) error {
 	return cs.save()
 }
 
-// Reset restores default settings and saves.
-func (cs *SettingsStore) Reset() error {
-	cs.mu.Lock()
-	defer cs.mu.Unlock()
-	cs.config = DefaultSettings()
-	return cs.save()
-}
-
 func (cs *SettingsStore) save() error {
 	data, err := json.MarshalIndent(cs.config, "", "  ")
 	if err != nil {

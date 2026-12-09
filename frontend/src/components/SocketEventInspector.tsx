@@ -101,7 +101,7 @@ export function SocketEventInspector({ entry }: { entry: SocketEvent }) {
           ['Direction', entry.direction || entry.burst_direction], ['Connection', entry.connection_id],
           ['Client', entry.client_id], ['Channel', entry.channel || entry.path], ['Subscription', entry.subscription_id],
           ['Adapter', entry.adapter], ['Subprotocol', entry.subprotocol], ['Mode', entry.mode], ['Source', entry.source || entry.burst_source],
-          ['Burst', entry.burst_count == null ? undefined : `${entry.burst_count} retained log events${entry.burst_window_ms ? ` in ${entry.burst_window_ms}ms` : ''}`],
+          ['Burst', entry.burst_count == null ? undefined : `${entry.burst_count} events grouped${entry.burst_window_ms ? ` in ${entry.burst_window_ms} ms` : ''}`],
           ['Target', entry.target], ['Frame', entry.frame_kind], ['Control', entry.control_type],
           ['Type / alias', [entry.type_name, entry.alias].filter(Boolean).join(' / ')],
           ['Capture', payloadMeta?.capture_status], ['Payload size', payloadMeta ? `${formatBytes(payloadMeta.captured_bytes)} of ${formatBytes(payloadMeta.size_bytes)}` : undefined],
@@ -130,7 +130,7 @@ export function SocketEventInspector({ entry }: { entry: SocketEvent }) {
         ) : raw ? <CodeBlock text={raw} prettyText={(() => { try { return JSON.stringify(JSON.parse(raw), null, 2) } catch { return undefined } })()} />
           : <div className="socket-inspector-empty">{payloadMeta?.capture_status === 'empty' ? 'The captured frame is empty.' : payloadMeta?.capture_status === 'not_captured' ? 'No frame payload was captured.' : 'No raw frame is available.'}</div>}
         {payloadMeta?.capture_status === 'truncated' && payloadMeta.captured_bytes < payloadMeta.size_bytes && <div className="capture-notice truncated">Showing the captured prefix; the original frame exceeded the capture limit.</div>}
-        <DownloadCapture metadata={payloadMeta} filename={`socket-${entry.connection_id || entry.dispatch_id || 'frame'}.bin`} />
+        <DownloadCapture metadata={payloadMeta} text={entry.frame_kind === 'binary' ? undefined : raw} filename={`socket-${entry.connection_id || entry.dispatch_id || 'frame'}.bin`} />
         {entry.method !== 'FRAME' && !!entry.response_body && <section className="log-inspector-section"><b>Event details</b><CodeBlock text={entry.response_body} prettyText={(() => { try { return JSON.stringify(JSON.parse(entry.response_body!), null, 2) } catch { return undefined } })()} /></section>}
       </div>}
 
@@ -143,7 +143,7 @@ export function SocketEventInspector({ entry }: { entry: SocketEvent }) {
           <div><span>Observed drops / write errors</span><code>{observedFailures || entry.error || '0'}</code></div>
         </div>
         <div className="socket-delivery-note">Queued means accepted by Ditto’s local send queue; written means the local socket write completed. Neither confirms that a remote application processed the frame.</div>
-        {hasRelatedQuery && <section className="log-inspector-section"><b>{entry.burst_start_cursor ? 'Retained burst members' : 'Related client frames'}</b>
+        {hasRelatedQuery && <section className="log-inspector-section"><b>{entry.burst_start_cursor ? 'Events in this group' : 'Related client frames'}</b>
           {!entry.burst_start_cursor && <span className="text-fg-3">Related rows come from bounded backend retention; older queue or write records may have expired.</span>}
           {relatedError && <div className="capture-notice error">Could not load related records: {relatedError}</div>}
           {!relatedComplete && <div className="capture-notice truncated">Some related records expired from backend retention.</div>}

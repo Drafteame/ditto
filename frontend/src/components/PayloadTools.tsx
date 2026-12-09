@@ -1,12 +1,17 @@
 import type { LogPayloadMetadata } from '../types'
 import { Download } from './icons'
 
-export function DownloadCapture({ metadata, filename }: { metadata?: LogPayloadMetadata; filename: string }) {
-  if (!metadata?.raw_base64) return null
+/**
+ * Downloads a captured body: its raw bytes when the log kept them (binary or
+ * compressed bodies), otherwise the text, which is then those same bytes.
+ */
+export function DownloadCapture({ metadata, text, filename }: { metadata?: LogPayloadMetadata; text?: string; filename: string }) {
+  if (!metadata?.raw_base64 && !text) return null
   return <button type="button" className="btn ghost" onClick={() => {
-    const binary = atob(metadata.raw_base64!)
-    const bytes = Uint8Array.from(binary, char => char.charCodeAt(0))
-    const url = URL.createObjectURL(new Blob([bytes], { type: metadata.content_type || 'application/octet-stream' }))
+    const bytes = metadata?.raw_base64
+      ? Uint8Array.from(atob(metadata.raw_base64), char => char.charCodeAt(0))
+      : new TextEncoder().encode(text)
+    const url = URL.createObjectURL(new Blob([bytes], { type: metadata?.content_type || 'application/octet-stream' }))
     const link = document.createElement('a')
     link.href = url
     link.download = filename

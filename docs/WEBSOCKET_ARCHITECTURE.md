@@ -65,7 +65,6 @@ Domain-specific data (Protobuf schemas, mocks, recordings, scenarios) lives in *
   recordings/          ← real captured WS traffic
   channel_modes/       ← per-channel mode config (state.json)
   subscribe_rules/     ← what to send when an app subscribes (state.json)
-  scenarios/           ← reserved: HTTP mocks + sequences + triggers, atomic activation (not implemented yet)
 ```
 
 ## `.dittopack` manifest format

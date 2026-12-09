@@ -7,7 +7,6 @@ import (
 	"embed"
 	"fmt"
 	"log"
-	"log/slog"
 	"os"
 
 	"github.com/wailsapp/wails/v2"
@@ -15,7 +14,6 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
-	"ditto/internal/browser"
 	"ditto/internal/server"
 )
 
@@ -58,16 +56,13 @@ func runDesktop(srv *server.Server, cfg server.Config, portFromFlag bool) {
 		OnStartup:  app.startup,
 		OnDomReady: app.domReady,
 		OnShutdown: app.shutdown,
-		Bind: []interface{}{
-			app,
-		},
 	})
 	if err != nil {
 		log.Fatalf("Wails error: %v", err)
 	}
 }
 
-// DittoApp is the Wails application struct with methods callable from JS.
+// DittoApp holds the Wails window's lifecycle hooks.
 type DittoApp struct {
 	ctx    context.Context
 	srv    *server.Server
@@ -89,12 +84,4 @@ func (a *DittoApp) domReady(ctx context.Context) {
 
 func (a *DittoApp) shutdown(ctx context.Context) {
 	shutdownServer(a.srv)
-}
-
-// OpenInBrowser opens the dashboard in the default browser.
-func (a *DittoApp) OpenInBrowser() {
-	url := fmt.Sprintf("%s://localhost:%d/__ditto__/", a.scheme, a.port)
-	if err := browser.Open(url); err != nil {
-		slog.Warn("opening the dashboard failed", "url", url, "err", err)
-	}
 }

@@ -6,6 +6,7 @@ package socket
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -215,7 +216,13 @@ func socketFramePreview(raw []byte, kind websocket.MessageType) (string, *eventl
 		contentType = "text/plain; charset=utf-8"
 	}
 	preview, metadata := capture.Payload(raw, int64(len(raw)), contentType, "", nil)
-	return truncateSocketPreview(preview), metadata
+	short := truncateSocketPreview(preview)
+	// A text frame keeps its bytes only as text; past the preview limit the
+	// inspector needs the full captured bytes.
+	if short != preview && metadata.RawBase64 == "" {
+		metadata.RawBase64 = base64.StdEncoding.EncodeToString(raw[:metadata.CapturedBytes])
+	}
+	return short, metadata
 }
 
 func truncateSocketPreview(preview string) string {

@@ -23,7 +23,6 @@ func TestEnsureDataLayoutCreatesBundleCompatibleDirectories(t *testing.T) {
 		layout.AdapterProfilesDir,
 		layout.RecordingsDir,
 		layout.SubscribeRulesDir,
-		layout.ScenariosDir,
 	}
 	for _, dir := range wantDirs {
 		info, err := os.Stat(dir)

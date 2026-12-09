@@ -1025,3 +1025,17 @@ func TestSocketHubOnSubscribeRunsAfterTheAck(t *testing.T) {
 		}
 	}
 }
+
+// A text frame longer than the preview keeps its full bytes for the
+// inspector; a short one is kept only as text.
+func TestSocketFramePreviewKeepsRawBytesOnlyPastThePreview(t *testing.T) {
+	_, short := socketFramePreview([]byte(`{"odds":2}`), websocket.MessageText)
+	if short.RawBase64 != "" {
+		t.Fatalf("short frame raw = %q, want none", short.RawBase64)
+	}
+	long := []byte(`"` + strings.Repeat("x", dispatchPayloadMaxBytes) + `"`)
+	preview, meta := socketFramePreview(long, websocket.MessageText)
+	if len(preview) != dispatchPayloadMaxBytes || meta.RawBase64 != base64.StdEncoding.EncodeToString(long) {
+		t.Fatalf("long frame: preview %d bytes, raw kept = %v", len(preview), meta.RawBase64 != "")
+	}
+}
