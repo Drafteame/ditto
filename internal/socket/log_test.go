@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -31,7 +32,10 @@ func TestLiveBridgeLogsQueuedWrittenAndUpstreamFanoutWithCorrelatedIDs(t *testin
 			if err != nil {
 				return
 			}
+			// Like a real backend, acknowledge the subscribe; Ditto no
+			// longer acks live channels itself.
 			if string(data) == `{"type":"subscribe","id":"sub","channel":"/live"}` {
+				_ = conn.Write(r.Context(), typ, []byte(`{"type":"subscribe_ack","id":"sub"}`))
 				continue
 			}
 			_ = conn.Write(r.Context(), typ, data)
@@ -74,7 +78,7 @@ func TestLiveBridgeLogsQueuedWrittenAndUpstreamFanoutWithCorrelatedIDs(t *testin
 	for time.Now().Before(deadline) {
 		var clientDispatchID, clientDeliveryID, liveDispatchID, upstreamDeliveryID string
 		clientStates := map[string]bool{}
-		ackStates := map[string]bool{}
+		subscribeStates := map[string]bool{}
 		for _, summary := range bus.Summaries() {
 			event, ok := bus.Detail(summary.ID)
 			if !ok {
@@ -90,14 +94,15 @@ func TestLiveBridgeLogsQueuedWrittenAndUpstreamFanoutWithCorrelatedIDs(t *testin
 			if event.Method == "DISPATCH" && event.Channel == "/live" && event.Queued > 0 && event.Source == "live" {
 				liveDispatchID = event.DispatchID
 			}
-			if event.Method == "FRAME" && event.ControlType == "subscribe_ack" {
-				ackStates[event.DeliveryState] = true
+			if event.Method == "FRAME" && event.Direction == "client_to_upstream" && event.SubscriptionID == "sub" &&
+				strings.Contains(event.RequestBody, `"type":"subscribe"`) {
+				subscribeStates[event.DeliveryState] = true
 			}
 			if event.Method == "FRAME" && event.Direction == "upstream_to_client" && event.ResponseBody == string(frame) {
 				upstreamDeliveryID = event.DispatchID
 			}
 		}
-		if clientStates["queued"] && clientStates["written"] && ackStates["queued"] && ackStates["written"] &&
+		if clientStates["queued"] && clientStates["written"] && subscribeStates["written"] &&
 			clientDispatchID != "" && clientDispatchID == clientDeliveryID && liveDispatchID != "" && liveDispatchID == upstreamDeliveryID {
 			return
 		}
@@ -183,7 +188,7 @@ func TestDispatchLogsPerClientQueueDrop(t *testing.T) {
 	hub := NewHub(Config{Bus: bus})
 	client := testSocketClient("full")
 	client.url, client.host, client.remoteAddr, client.protocolName = "ws://client.test/socket", "client.test", "127.0.0.1:5555", "HTTP/1.1"
-	client.addSubscription("/drop", "sub-1")
+	client.addSubscription("/drop", "sub-1", adapter.Message{})
 	client.send <- adapter.Message{Kind: websocket.MessageText, Data: []byte("already queued")}
 	hub.addClient(client)
 	hub.registry.Subscribe("/drop", client.id)

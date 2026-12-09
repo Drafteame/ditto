@@ -30,6 +30,22 @@ connection and therefore one header set until reconnect. If tokens rotate during
 a local client session, reconnect that client to refresh the headers used for
 future upstream dials.
 
+Live upstream dials offer the subprotocols the local client offered (for
+example AppSync's `header-<base64>` auth entry), falling back to the adapter's
+own list when the client offered none.
+
+On a live or mixed channel the real backend owns the subscription: Ditto passes
+each subscribe and unsubscribe frame upstream and does not send its own
+`subscribe_ack`, so the app gets only the backend's acknowledgement. Ditto keeps
+the subscribe frames and sends them again on every new upstream connection:
+after a reconnect, after a channel switches to live or mixed with clients
+already subscribed, and after the Live Target changes, which also moves open
+channels to the new target.
+
+A client can subscribe to the same channel more than once under different
+subscription IDs; each subscription gets its own copy of every dispatched event,
+and unsubscribing one ID leaves the others in place.
+
 Recording rate caps are configured per channel with `rate_cap_hz`; `0` disables
 the cap. Dropped recording frames are counted in the recording manifest.
 

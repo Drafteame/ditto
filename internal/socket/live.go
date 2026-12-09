@@ -2,6 +2,7 @@ package socket
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -9,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -86,26 +88,83 @@ type liveChannel struct {
 	cancel  context.CancelFunc
 	out     chan adapter.Message
 
-	mu            sync.RWMutex
-	clients       map[string]*Client
+	mu      sync.RWMutex
+	clients map[string]*Client
+	// subs holds the subscribe frames sent on every upstream connection,
+	// keyed by client and subscription ID, so a reconnect subscribes again.
+	subs          map[liveSubKey]adapter.Message
 	connected     bool
 	connectionID  string
 	currentTarget string
 }
 
+type liveSubKey struct{ clientID, subID string }
+
 func newLiveBridge(targets *LiveTargets, hub *Hub) *liveBridge {
 	return &liveBridge{targets: targets, hub: hub, chans: make(map[string]*liveChannel)}
 }
 
-// Attach binds a client to a bridge-owned channel lifecycle. The caller's
-// request context is intentionally not used to cancel the shared upstream.
-func (b *liveBridge) Attach(channel string, client *Client) {
-	if b == nil || client == nil {
+// Subscribe attaches client to channel and keeps its subscribe frame, sent
+// now if the upstream is connected and again on every reconnect.
+func (b *liveBridge) Subscribe(channel string, client *Client, subID string, frame adapter.Message, dispatchID string) {
+	ch := b.Attach(channel, client)
+	if ch == nil || len(frame.Data) == 0 {
 		return
+	}
+	if dispatchID == "" {
+		dispatchID = newSocketDispatchID()
+	}
+	msg := adapter.Message{Kind: frame.Kind, Data: frame.Data, DispatchID: dispatchID, Channel: ch.channel,
+		Source: "live-bridge", ControlType: "subscribe", Direction: "client_to_upstream",
+		SubscriptionID: subID, ClientID: client.id, Adapter: client.adapter, Subprotocol: client.subprotocol}
+	ch.mu.Lock()
+	ch.subs[liveSubKey{client.id, subID}] = msg
+	// Checked under the same lock run() takes to snapshot subs on connect,
+	// so each connection gets each subscribe exactly once.
+	state := ""
+	if ch.connected {
+		msg.Target = ch.currentTarget
+		select {
+		case ch.out <- msg:
+			state = "queued"
+		default:
+			state = "dropped"
+		}
+	}
+	ch.mu.Unlock()
+	switch state {
+	case "queued":
+		b.hub.logClientDelivery(client, msg, "queued", nil)
+	case "dropped":
+		b.hub.logClientDelivery(client, msg, "dropped", fmt.Errorf("live upstream send queue full"))
+	}
+}
+
+// Forget stops resending the given subscriptions of a client on reconnect.
+func (b *liveBridge) Forget(channel, clientID string, subIDs ...string) {
+	b.mu.Lock()
+	ch := b.chans[channel]
+	b.mu.Unlock()
+	if ch == nil {
+		return
+	}
+	ch.mu.Lock()
+	for _, subID := range subIDs {
+		delete(ch.subs, liveSubKey{clientID, subID})
+	}
+	ch.mu.Unlock()
+}
+
+// Attach binds a client to a bridge-owned channel lifecycle and returns the
+// channel. The caller's request context is intentionally not used to cancel
+// the shared upstream.
+func (b *liveBridge) Attach(channel string, client *Client) *liveChannel {
+	if b == nil || client == nil {
+		return nil
 	}
 	channel = strings.TrimSpace(channel)
 	if channel == "" {
-		return
+		return nil
 	}
 	b.mu.Lock()
 	ch := b.chans[channel]
@@ -118,6 +177,7 @@ func (b *liveBridge) Attach(channel string, client *Client) {
 			cancel:  cancel,
 			out:     make(chan adapter.Message, 128),
 			clients: make(map[string]*Client),
+			subs:    make(map[liveSubKey]adapter.Message),
 		}
 		b.chans[channel] = ch
 		go ch.run()
@@ -126,6 +186,7 @@ func (b *liveBridge) Attach(channel string, client *Client) {
 	ch.clients[client.id] = client
 	ch.mu.Unlock()
 	b.mu.Unlock()
+	return ch
 }
 
 func (b *liveBridge) Detach(channel, clientID string) {
@@ -137,6 +198,11 @@ func (b *liveBridge) Detach(channel, clientID string) {
 	}
 	ch.mu.Lock()
 	delete(ch.clients, clientID)
+	for key := range ch.subs {
+		if key.clientID == clientID {
+			delete(ch.subs, key)
+		}
+	}
 	empty := len(ch.clients) == 0
 	ch.mu.Unlock()
 	if empty {
@@ -238,7 +304,10 @@ func (ch *liveChannel) run() {
 		var headers http.Header
 		var clientHost, clientAddr string
 		if client != nil {
-			subprotocols = client.protocol.Subprotocols()
+			subprotocols = client.offeredSubprotocols
+			if len(subprotocols) == 0 {
+				subprotocols = client.protocol.Subprotocols()
+			}
 			headers = client.upstreamHeaders.Clone()
 			clientHost = client.upstreamHost
 			clientAddr = client.remoteAddr
@@ -284,6 +353,7 @@ func (ch *liveChannel) run() {
 		ch.connected = true
 		ch.connectionID = connectionID
 		ch.currentTarget = target
+		replay := ch.subscribeFramesLocked(target)
 		ch.mu.Unlock()
 		ch.bridge.hub.events.Publish(eventlog.Event{Type: "SOCKET", Method: "LIVE_CONNECT", Path: ch.channel, Channel: ch.channel,
 			URL: target, Target: target, Status: http.StatusSwitchingProtocols, Source: "live", ConnectionID: connectionID,
@@ -294,7 +364,7 @@ func (ch *liveChannel) run() {
 		connCtx, cancelConn := context.WithCancel(ch.ctx)
 		errCh, doneCh := make(chan error, 2), make(chan struct{}, 2)
 		go ch.readUpstream(connCtx, conn, target, connectionID, errCh, doneCh)
-		go ch.writeUpstream(connCtx, conn, target, connectionID, errCh, doneCh)
+		go ch.writeUpstream(connCtx, conn, target, connectionID, replay, errCh, doneCh)
 		select {
 		case <-ch.ctx.Done():
 			cancelConn()
@@ -302,6 +372,18 @@ func (ch *liveChannel) run() {
 			<-doneCh
 			<-doneCh
 			return
+		case <-targetChanged:
+			// A new Live Target: drop this connection and dial the new one.
+			cancelConn()
+			_ = conn.Close(websocket.StatusNormalClosure, "live target changed")
+			<-doneCh
+			<-doneCh
+			ch.mu.Lock()
+			ch.connected = false
+			ch.mu.Unlock()
+			ch.bridge.hub.events.Publish(eventlog.Event{Type: "SOCKET", Method: "LIVE_CLOSE", Path: ch.channel, Channel: ch.channel,
+				URL: target, Target: target, Status: int(websocket.StatusNormalClosure), Source: "live", ConnectionID: connectionID,
+				CloseCode: int(websocket.StatusNormalClosure), CloseReason: "live target changed", Mode: ch.bridge.hub.currentSocketMode(ch.channel)})
 		case disconnectErr := <-errCh:
 			cancelConn()
 			_ = conn.Close(websocket.StatusNormalClosure, "")
@@ -345,35 +427,63 @@ func (ch *liveChannel) readUpstream(ctx context.Context, conn *websocket.Conn, t
 	}
 }
 
-func (ch *liveChannel) writeUpstream(ctx context.Context, conn *websocket.Conn, target, connectionID string, errCh chan<- error, done chan<- struct{}) {
+// writeUpstream sends the channel's subscribe frames first, then the
+// client frames queued for the upstream, until the connection ends.
+func (ch *liveChannel) writeUpstream(ctx context.Context, conn *websocket.Conn, target, connectionID string, replay []adapter.Message, errCh chan<- error, done chan<- struct{}) {
 	defer func() { done <- struct{}{} }()
+	write := func(msg adapter.Message) bool {
+		writeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		err := conn.Write(writeCtx, msg.Kind, msg.Data)
+		cancel()
+		state := "written"
+		if err != nil {
+			state = "write_error"
+		}
+		if ch.bridge.hub != nil {
+			event := eventlog.Event{Type: "SOCKET", Method: "FRAME", Path: ch.channel, Channel: ch.channel,
+				Direction: "client_to_upstream", DispatchID: msg.DispatchID, DeliveryState: state, Source: msg.Source,
+				ConnectionID: connectionID, SubscriptionID: msg.SubscriptionID, Target: target, Mode: ch.bridge.hub.currentSocketMode(ch.channel), Error: errorText(err)}
+			event.ClientID, event.Adapter, event.Subprotocol = msg.ClientID, msg.Adapter, msg.Subprotocol
+			ch.bridge.hub.logSocketFrame(event, msg.Data, msg.Kind, "")
+		}
+		if err != nil && !errors.Is(err, context.Canceled) {
+			errCh <- err
+		}
+		return err == nil
+	}
+	for _, msg := range replay {
+		if !write(msg) {
+			return
+		}
+	}
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case msg := <-ch.out:
-			writeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-			err := conn.Write(writeCtx, msg.Kind, msg.Data)
-			cancel()
-			state := "written"
-			if err != nil {
-				state = "write_error"
-			}
-			if ch.bridge.hub != nil {
-				event := eventlog.Event{Type: "SOCKET", Method: "FRAME", Path: ch.channel, Channel: ch.channel,
-					Direction: "client_to_upstream", DispatchID: msg.DispatchID, DeliveryState: state, Source: msg.Source,
-					ConnectionID: connectionID, SubscriptionID: msg.SubscriptionID, Target: target, Mode: ch.bridge.hub.currentSocketMode(ch.channel), Error: errorText(err)}
-				event.ClientID, event.Adapter, event.Subprotocol = msg.ClientID, msg.Adapter, msg.Subprotocol
-				ch.bridge.hub.logSocketFrame(event, msg.Data, msg.Kind, "")
-			}
-			if err != nil {
-				if !errors.Is(err, context.Canceled) {
-					errCh <- err
-				}
+			if !write(msg) {
 				return
 			}
 		}
 	}
+}
+
+// subscribeFramesLocked returns the subscribe frames to send on a new
+// connection to target, in a stable order. The caller holds ch.mu.
+func (ch *liveChannel) subscribeFramesLocked(target string) []adapter.Message {
+	keys := make([]liveSubKey, 0, len(ch.subs))
+	for key := range ch.subs {
+		keys = append(keys, key)
+	}
+	slices.SortFunc(keys, func(a, b liveSubKey) int {
+		return cmp.Or(strings.Compare(a.clientID, b.clientID), strings.Compare(a.subID, b.subID))
+	})
+	frames := make([]adapter.Message, len(keys))
+	for i, key := range keys {
+		frames[i] = ch.subs[key]
+		frames[i].DispatchID, frames[i].Target = newSocketDispatchID(), target
+	}
+	return frames
 }
 
 func (ch *liveChannel) firstClient() *Client {

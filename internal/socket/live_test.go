@@ -261,7 +261,7 @@ func TestForwardFromUpstreamLogsDecodedAppSyncFrame(t *testing.T) {
 		protocol:      adapter.AppSync{},
 		send:          make(chan adapter.Message, 2),
 		done:          make(chan struct{}),
-		subscriptions: map[string]string{"/live": "sub-1"},
+		subscriptions: map[string]subscription{"sub-1": {channel: "/live"}},
 	}
 	hub.addClient(client)
 	hub.registry.Subscribe("/live", client.id)
@@ -293,7 +293,7 @@ func testSocketClient(id string) *Client {
 		protocol:      adapter.Raw{},
 		send:          make(chan adapter.Message, 1),
 		done:          make(chan struct{}),
-		subscriptions: map[string]string{},
+		subscriptions: map[string]subscription{},
 	}
 }
 
