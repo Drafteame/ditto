@@ -130,7 +130,7 @@ export function SocketEventInspector({ entry }: { entry: SocketEvent }) {
         ) : raw ? <CodeBlock text={raw} prettyText={(() => { try { return JSON.stringify(JSON.parse(raw), null, 2) } catch { return undefined } })()} />
           : <div className="socket-inspector-empty">{payloadMeta?.capture_status === 'empty' ? 'The captured frame is empty.' : payloadMeta?.capture_status === 'not_captured' ? 'No frame payload was captured.' : 'No raw frame is available.'}</div>}
         {payloadMeta?.capture_status === 'truncated' && payloadMeta.captured_bytes < payloadMeta.size_bytes && <div className="capture-notice truncated">Showing the captured prefix; the original frame exceeded the capture limit.</div>}
-        <DownloadCapture metadata={payloadMeta} filename={`socket-${entry.connection_id || entry.dispatch_id || 'frame'}.bin`} />
+        <DownloadCapture metadata={payloadMeta} text={entry.frame_kind === 'binary' ? undefined : raw} filename={`socket-${entry.connection_id || entry.dispatch_id || 'frame'}.bin`} />
         {entry.method !== 'FRAME' && !!entry.response_body && <section className="log-inspector-section"><b>Event details</b><CodeBlock text={entry.response_body} prettyText={(() => { try { return JSON.stringify(JSON.parse(entry.response_body!), null, 2) } catch { return undefined } })()} /></section>}
       </div>}
 

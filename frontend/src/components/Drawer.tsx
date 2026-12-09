@@ -177,14 +177,14 @@ export function Drawer({ entry, width, onResize, onClose, onSaveAsMock }: Drawer
           {!!shown.request_form_fields && <div className="log-inspector-section"><b>Form fields</b>{shown.request_forms_truncated && <span className="capture-notice truncated">Some form fields were only partially captured.</span>}<div className="log-inspector-kv">{Object.entries(shown.request_form_fields).flatMap(([name, values]) => values.map((value, i) => <div key={`${name}-${i}`}><code>{name}</code><span>{value}</span></div>))}</div></div>}
           {!!shown.request_files?.length && <div className="log-inspector-section"><b>Uploaded files</b><div className="log-inspector-kv">{shown.request_files.map((file, i) => <div key={`${file.name}-${i}`}><code>{file.name}</code><span>{file.content_type || 'unknown type'} · {formatBytes(file.size_bytes)} · {file.capture_status}</span></div>)}</div></div>}
           {shown.request_body && <CodeBlock key={`req-${shown.id}`} text={shown.request_body} prettyText={prettyJson(shown.request_body)} />}
-          <DownloadCapture metadata={shown.request_payload} filename={`request-${shown.id}.bin`} />
+          <DownloadCapture metadata={shown.request_payload} text={shown.request_body} filename={`request-${shown.id}.bin`} />
           <div className="log-inspector-section"><b>Request headers</b>{requestHeaders ? <CodeBlock key={`reqh-${shown.id}`} text={requestHeaders} /> : <span className="text-fg-3">No request headers captured.</span>}</div>
         </div>}
 
         {tab === 'response' && <div className="log-inspector-content">
           {responseNotice && <div className={`capture-notice ${shown.response_payload?.capture_status}`}>{responseNotice}</div>}
           {shown.response_body ? <CodeBlock key={`res-${shown.id}`} text={shown.response_body} prettyText={prettyJson(shown.response_body)} /> : <div className="text-fg-3 font-sans text-[12px]">{shown.response_payload?.capture_status === 'empty' ? 'The captured response body is empty.' : shown.response_payload?.capture_status === 'not_captured' ? 'No response body was captured.' : 'No response body is available.'}</div>}
-          <DownloadCapture metadata={shown.response_payload} filename={`response-${shown.id}.bin`} />
+          <DownloadCapture metadata={shown.response_payload} text={shown.response_body} filename={`response-${shown.id}.bin`} />
           <div className="log-inspector-section"><b>Response headers</b>{responseHeaders ? <CodeBlock key={`resh-${shown.id}`} text={responseHeaders} /> : <span className="text-fg-3">No response headers captured.</span>}</div>
         </div>}
       </div>
