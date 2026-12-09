@@ -253,6 +253,11 @@ export function deleteRecording(id: string): Promise<void> {
   return request(`/recordings/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
+/** Saves a stopped recording's backend events as a timeline. */
+export function recordingTimeline(id: string): Promise<{ timeline: EventSequence; skipped: number; truncated: boolean }> {
+  return request(`/recordings/${encodeURIComponent(id)}/timeline`, { method: 'POST' })
+}
+
 export function stopRecording(id: string): Promise<RecordingManifest> {
   return request(`/recordings/${encodeURIComponent(id)}/stop`, { method: 'POST' })
 }

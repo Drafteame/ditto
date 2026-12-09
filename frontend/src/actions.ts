@@ -9,6 +9,7 @@ import { useMockStore } from './stores/useMockStore'
 import { showToast } from './stores/useToastStore'
 import type { EventTemplate, LogEvent } from './types'
 import { useEventTemplateStore } from './stores/useEventTemplateStore'
+import { useSequenceStore } from './stores/useSequenceStore'
 import { draftFromEvent, requiredTemplateVariables } from './templateDraft'
 import { reportDispatch, templateDispatchError } from './dispatchToast'
 import { errorMessage } from './errors'
@@ -104,6 +105,12 @@ export interface SocketEventCopy {
 export function saveAsTemplate(event: SocketEventCopy) {
   useEventTemplateStore.getState().setDraft(draftFromEvent(event))
   useAppUiStore.getState().setActiveView('templates')
+}
+
+/** Reloads the timelines and shows them, after one was made elsewhere. */
+export async function openTimelines() {
+  await useSequenceStore.getState().loadSequences()
+  useAppUiStore.getState().setActiveView('sequences')
 }
 
 /** Sends an event to its channel again. */

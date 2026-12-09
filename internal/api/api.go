@@ -147,6 +147,9 @@ func (a *API) routes() *http.ServeMux {
 		mux.HandleFunc("DELETE "+p+"/recordings/{id}", a.deleteRecording)
 		mux.HandleFunc("POST "+p+"/recordings/{id}/stop", a.stopRecording)
 		mux.HandleFunc("GET "+p+"/recordings/{id}/frames", a.recordingFrames)
+		if a.Sequences != nil {
+			mux.HandleFunc("POST "+p+"/recordings/{id}/timeline", a.recordingTimeline)
+		}
 	}
 	if a.Schemas != nil {
 		mux.HandleFunc("GET "+p+"/schemas/packs", a.listSchemaPacks)

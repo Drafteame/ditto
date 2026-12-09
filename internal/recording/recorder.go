@@ -464,6 +464,32 @@ func (r *Recorder) Frames(id, channel string, offset, limit int) ([]Frame, error
 	return out, nil
 }
 
+// Scan calls fn with each of channel's recorded frames, in order, until fn
+// returns false.
+func (r *Recorder) Scan(id, channel string, fn func(Frame) bool) error {
+	if !jsonfile.ValidID(id) {
+		return fmt.Errorf("%w: %q", ErrNotFound, id)
+	}
+	file, err := os.Open(filepath.Join(r.dir, id, channelFileName(channel)))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = file.Close() }() // read-only
+	dec := json.NewDecoder(file)
+	for {
+		var frame Frame
+		if err := dec.Decode(&frame); err != nil {
+			if errors.Is(err, io.EOF) {
+				return nil
+			}
+			return err
+		}
+		if !fn(frame) {
+			return nil
+		}
+	}
+}
+
 func (r *Recorder) recoverInterrupted() error {
 	entries, err := os.ReadDir(r.dir)
 	if err != nil {

@@ -2,7 +2,8 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import type { RecordedFrame, RecordingManifest } from '../types'
 import { useRecordingStore } from '../stores/useRecordingStore'
-import { Braces, Refresh, Send, Trash } from '../components/icons'
+import { Braces, Refresh, Send, Sequence, Trash } from '../components/icons'
+import { openTimelines } from '../actions'
 import { useConfirm } from '../components/ConfirmDialog'
 import { SocketEventInspector } from '../components/SocketEventInspector'
 import { useNow } from '../hooks/useNow'
@@ -239,7 +240,14 @@ function RecordingDetail({
   const hasMore = channelTotal === undefined ? frames.length === 100 : offset + frames.length < channelTotal
   return (
     <section className="recording-detail">
-      <div className="panel-label">{manifest.id}</div>
+      <div className="panel-label flex items-center justify-between gap-2">
+        <span>{manifest.id}</span>
+        {manifest.stopped_at && (
+          <button type="button" className="btn ghost" onClick={() => void makeTimeline(manifest)} title="Save the real backend's events, with their timing, as a timeline you can play">
+            <Sequence size={14} /> Make timeline
+          </button>
+        )}
+      </div>
       <div className="recording-channel-list">
         {manifest.channels.map(item => (
           <button key={item.channel} type="button" className={channel === item.channel ? 'quick-template active' : 'quick-template'} onClick={() => selectChannel(item.channel)}>
@@ -299,5 +307,17 @@ function recordedFrameEvent(frame: RecordedFrame, startedAt: string) {
     alias: frame.decoded?.alias,
     decoded_payload: decodedPayload === undefined ? undefined : typeof decodedPayload === 'string' ? decodedPayload : JSON.stringify(decodedPayload),
     decode_error: frame.decode_error,
+  }
+}
+
+/** Saves a stopped recording's backend events as a timeline and opens Timelines. */
+async function makeTimeline(manifest: RecordingManifest) {
+  try {
+    const { timeline, skipped, truncated } = await api.recordingTimeline(manifest.id)
+    await openTimelines()
+    const notes = [skipped ? `${skipped} other frames left out` : '', truncated ? `cut at ${timeline.steps.length} steps` : ''].filter(Boolean)
+    showToast(`Timeline "${timeline.name}" created with ${timeline.steps.length} steps${notes.length ? ` (${notes.join(', ')})` : ''}`)
+  } catch (err) {
+    showToast(`Could not make a timeline: ${errorMessage(err)}`, 'warn')
   }
 }

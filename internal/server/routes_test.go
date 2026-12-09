@@ -50,6 +50,7 @@ func TestRouteTableCharacterization(t *testing.T) {
 		"/__ditto__/api/recordings/missing",
 		"/__ditto__/api/recordings/missing/stop",
 		"/__ditto__/api/recordings/missing/frames",
+		"/__ditto__/api/recordings/missing/timeline",
 		"/__ditto__/api/schemas/packs",
 		"/__ditto__/api/schemas/packs/missing",
 		"/__ditto__/api/schemas/types",

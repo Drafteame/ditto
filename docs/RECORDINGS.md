@@ -90,3 +90,20 @@ M5 records four frame sources:
 `dropped` counts frames rejected by a configured `rate_cap_hz`.
 `queue_dropped` counts frames lost because the recorder queue stayed full after
 the brief backpressure window.
+
+## Turning a recording into a timeline
+
+**Make timeline**, on a stopped recording, saves the real backend's events
+as a timeline (`POST /__ditto__/api/recordings/{id}/timeline`), so the same
+traffic can be played again without the backend:
+
+- every channel's `direction: "upstream"` frames with a decoded payload
+  become inline steps, in time order, each waiting the recorded gap since
+  the previous one;
+- the app's and Ditto's own frames (`local`), control frames (acks,
+  keep-alives) and frames that could not be decoded are left out, and the
+  response counts them in `skipped`;
+- a timeline keeps at most 500 steps; `truncated` says when it was cut.
+
+The timeline is named after the recording with " (recorded)" and opens in
+the Timelines tab.
