@@ -77,6 +77,7 @@ export function Header({
           onClick={onShowConnect}
           data-tip="URLs and QR code to point your app at Ditto"
           data-tip-side="bottom"
+          data-tip-align="end"
           className="btn ghost"
         >
           <QR />
@@ -88,6 +89,7 @@ export function Header({
           onClick={onShowSettings}
           data-tip="Port and server settings"
           data-tip-side="bottom"
+          data-tip-align="end"
           className="btn ghost icon"
         >
           <Settings />
