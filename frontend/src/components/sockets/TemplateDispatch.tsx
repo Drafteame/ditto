@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useEventTemplateStore } from '../../stores/useEventTemplateStore'
 import { showToast } from '../../stores/useToastStore'
-import { detectTemplateVariablesInValue, isBuiltinVariable } from '../../templateVars'
+import { templateVariableNames } from '../../templateDraft'
+import { reportDispatch, templateDispatchError } from '../../dispatchToast'
 import type { EventTemplate } from '../../types'
 import { Refresh, Send } from '../icons'
-import { errorMessage } from '../../errors'
 
 /** Picks a saved event template, fills its variables and dispatches it. */
 export function TemplateDispatch() {
@@ -15,6 +15,8 @@ export function TemplateDispatch() {
   const onDispatchTemplate = useEventTemplateStore(state => state.dispatchTemplate)
   const [selectedTemplateId, setSelectedTemplateId] = useState('')
   const [templateVars, setTemplateVars] = useState<Record<string, string>>({})
+  // Where to send it: the template's channel unless changed here.
+  const [channel, setChannel] = useState('')
   const [templateDispatching, setTemplateDispatching] = useState(false)
   const [lastResolvedTemplatePayload, setLastResolvedTemplatePayload] = useState('')
 
@@ -22,36 +24,25 @@ export function TemplateDispatch() {
     () => templates.find(template => template.id === selectedTemplateId) ?? null,
     [templates, selectedTemplateId],
   )
-  const selectedTemplateVars = useMemo(() => {
-    if (!selectedTemplate) return []
-    const names = new Set<string>()
-    selectedTemplate.variables?.forEach(variable => {
-      if (variable.name && !isBuiltinVariable(variable.name)) names.add(variable.name)
-    })
-    detectTemplateVariablesInValue(selectedTemplate.payload).forEach(name => {
-      if (!isBuiltinVariable(name)) names.add(name)
-    })
-    return [...names].sort((a, b) => a.localeCompare(b))
-  }, [selectedTemplate])
+  const selectedTemplateVars = useMemo(() => selectedTemplate ? templateVariableNames(selectedTemplate) : [], [selectedTemplate])
 
   function selectTemplate(template: EventTemplate) {
     setSelectedTemplateId(template.id)
+    setChannel(template.channel)
     setLastResolvedTemplatePayload('')
     setTemplateVars(current => {
-      const next: Record<string, string> = {}
-      template.variables?.forEach(variable => {
-        if (!isBuiltinVariable(variable.name)) {
-          next[variable.name] = current[variable.name] ?? variable.default ?? ''
-        }
-      })
-      detectTemplateVariablesInValue(template.payload).forEach(name => {
-        if (!isBuiltinVariable(name) && next[name] === undefined) {
-          next[name] = current[name] ?? ''
-        }
-      })
-      return next
+      const defaults = new Map(template.variables?.map(variable => [variable.name, variable.default ?? '']))
+      return Object.fromEntries(templateVariableNames(template).map(name => [name, current[name] ?? defaults.get(name) ?? '']))
     })
   }
+
+  // "Send" on a template that needs values selects it here.
+  useEffect(() => useEventTemplateStore.subscribe(state => {
+    const template = state.templates.find(item => item.id === state.requestedTemplateId)
+    if (!template) return
+    selectTemplate(template)
+    state.requestTemplate(null)
+  }), [])
 
   async function handleTemplateDispatch() {
     if (!selectedTemplate) return
@@ -62,14 +53,12 @@ export function TemplateDispatch() {
         const value = templateVars[name] ?? ''
         if (value !== '') vars[name] = value
       })
-      const result = await onDispatchTemplate(selectedTemplate.id, vars)
+      const to = channel.trim() || selectedTemplate.channel
+      const result = await onDispatchTemplate(selectedTemplate.id, vars, to !== selectedTemplate.channel ? { channel_override: to } : {})
       setLastResolvedTemplatePayload(JSON.stringify(result.resolved_payload, null, 2))
-      const dropped = result.dropped?.length ?? 0
-      const errors = result.errors?.length ?? 0
-      const suffix = dropped || errors ? `, ${dropped} dropped, ${errors} errors` : ''
-      showToast(`Template queued for ${result.delivered} client${result.delivered === 1 ? '' : 's'}${suffix}`)
+      reportDispatch(result, to)
     } catch (err) {
-      showToast(`Template dispatch failed: ${errorMessage(err)}`, 'warn')
+      showToast(templateDispatchError(err), 'warn')
     } finally {
       setTemplateDispatching(false)
     }
@@ -104,9 +93,10 @@ export function TemplateDispatch() {
       {selectedTemplate && (
         <div className="quick-template-form">
           <div className="quick-template-title">{selectedTemplate.name}</div>
-          <div className="template-detected" title={selectedTemplate.channel}>
-            {selectedTemplate.channel} / {selectedTemplate.adapter || 'client default'}
-          </div>
+          <label>
+            <span>To channel</span>
+            <input className="input" value={channel} onChange={e => setChannel(e.target.value)} placeholder={selectedTemplate.channel} />
+          </label>
           {selectedTemplateVars.length === 0 ? (
             <div className="template-detected">Only built-ins or no variables.</div>
           ) : (

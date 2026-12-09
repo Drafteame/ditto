@@ -10,50 +10,22 @@ import { useEventTemplateStore } from '../stores/useEventTemplateStore'
 import { useSchemaStore } from '../stores/useSchemaStore'
 import { Modal } from './Modal'
 import { errorMessage } from '../errors'
+import { draftFromTemplate, type TemplateDraft } from '../templateDraft'
+import { sendTemplate } from '../actions'
 
-const DEFAULT_TEMPLATE_PAYLOAD = `{
-  "ticketId": "{{ticketId}}",
-  "sentAt": "{{now}}"
-}`
-
-
-interface TemplateDraft {
-  id?: string
-  name: string
-  description: string
-  channel: string
-  adapter: string
-  type_name: string
-  payload: string
-  variables: EventTemplateVariable[]
-}
-
-function draftFromTemplate(template?: EventTemplate): TemplateDraft {
-  return {
-    id: template?.id,
-    name: template?.name ?? '',
-    description: template?.description ?? '',
-    channel: template?.channel ?? '',
-    adapter: template?.adapter ?? '',
-    type_name: template?.type_name ?? '',
-    payload: template ? JSON.stringify(template.payload, null, 2) : DEFAULT_TEMPLATE_PAYLOAD,
-    variables: template?.variables?.length
-      ? template.variables.map(variable => ({ ...variable }))
-      : [{ name: 'ticketId', description: '' }],
-  }
-}
 
 export const EventTemplatesPanel = memo(function EventTemplatesPanel() {
   const schemaTypes = useSchemaStore(state => state.types)
-  const { templates, loading, error, onRefresh, onSave, onDelete } = useEventTemplateStore(useShallow(state => ({
+  const { templates, loading, error, onRefresh, onSave, onDelete, draft, setDraft } = useEventTemplateStore(useShallow(state => ({
     templates: state.templates,
     loading: state.loading,
     error: state.error,
     onRefresh: state.loadTemplates,
     onSave: state.saveTemplate,
     onDelete: state.deleteTemplate,
+    draft: state.draft,
+    setDraft: state.setDraft,
   })))
-  const [draft, setDraft] = useState<TemplateDraft | null>(null)
   const confirm = useConfirm()
 
   async function handleDelete(template: EventTemplate) {
@@ -111,6 +83,9 @@ export const EventTemplatesPanel = memo(function EventTemplatesPanel() {
                 <span>{template.type_name || 'Raw JSON'}</span>
               </div>
               <div className="template-actions">
+                <button type="button" className="btn ghost" onClick={() => void sendTemplate(template)} title="Send to the template's channel; asks for variables that have no default">
+                  <Send size={14} /> Send
+                </button>
                 <button type="button" className="btn icon ghost" onClick={() => setDraft(draftFromTemplate(template))} aria-label={`Edit ${template.name}`}>
                   <Edit size={14} />
                 </button>

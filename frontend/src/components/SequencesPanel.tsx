@@ -11,6 +11,7 @@ import { useSchemaStore } from '../stores/useSchemaStore'
 import { useSequenceStore, sequenceErrorMessage } from '../stores/useSequenceStore'
 import { Modal } from './Modal'
 import { errorMessage } from '../errors'
+import { sequenceVariables } from '../templateDraft'
 
 interface StepDraft {
   id?: string
@@ -89,7 +90,7 @@ export const SequencesPanel = memo(function SequencesPanel() {
   // current state) are shown instead of becoming unhandled rejections.
   const report = (action: string, request: Promise<unknown>): Promise<void> =>
     request.then(() => {}, err => showToast(`${action} failed: ${errorMessage(err)}`, 'warn'))
-  const onPlay = (id: string) => report('Play', store.playSequence(id))
+  const onPlay = (id: string, vars: Record<string, string>) => report('Play', store.playSequence(id, { vars }))
   const onPause = (id: string) => report('Pause', store.pauseSequence(id))
   const onStop = (id: string) => report('Stop', store.stopSequence(id))
   const onSeek = (id: string, step: number) => report('Seek', store.seekSequence(id, step))
@@ -167,10 +168,12 @@ export const SequencesPanel = memo(function SequencesPanel() {
 
         {selectedSequence ? (
           <SequencePlayerView
+            key={selectedSequence.id}
             sequence={selectedSequence}
+            variables={sequenceVariables(selectedSequence, templates)}
             state={playerStates[selectedSequence.id]}
             waitingEvent={waitingEvents[selectedSequence.id]}
-            onPlay={() => onPlay(selectedSequence.id)}
+            onPlay={(vars) => onPlay(selectedSequence.id, vars)}
             onPause={() => onPause(selectedSequence.id)}
             onStop={() => onStop(selectedSequence.id)}
             onSeek={(step) => onSeek(selectedSequence.id, step)}

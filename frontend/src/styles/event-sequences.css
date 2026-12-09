@@ -190,3 +190,19 @@
     grid-column: 3 / -1;
   }
 }
+
+/* Values a sequence is played with */
+.sequence-vars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 0 14px 10px;
+}
+.sequence-vars label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 140px;
+  font-size: 11px;
+  color: var(--fg-2);
+}

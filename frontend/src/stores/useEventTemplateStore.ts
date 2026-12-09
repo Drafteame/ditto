@@ -6,6 +6,7 @@ import type {
   EventTemplateDispatchResult,
 } from '../types'
 import { errorMessage } from '../errors'
+import type { TemplateDraft } from '../templateDraft'
 
 interface EventTemplateStore {
   templates: EventTemplate[]
@@ -19,6 +20,12 @@ interface EventTemplateStore {
     variables?: Record<string, unknown>,
     overrides?: Pick<EventTemplateDispatchRequest, 'channel_override' | 'adapter_override'>,
   ) => Promise<EventTemplateDispatchResult>
+  /** The template open in the editor, or null. */
+  draft: TemplateDraft | null
+  setDraft: (draft: TemplateDraft | null) => void
+  /** A template the Sockets view should select in its dispatch form. */
+  requestedTemplateId: string | null
+  requestTemplate: (id: string | null) => void
 }
 
 export const useEventTemplateStore = create<EventTemplateStore>((set, get) => ({
@@ -49,4 +56,8 @@ export const useEventTemplateStore = create<EventTemplateStore>((set, get) => ({
   // store error, which would also leave a permanent banner on the panel.
   dispatchTemplate: (id, variables = {}, overrides = {}) =>
     api.dispatchEventTemplate(id, { variables, ...overrides }),
+  draft: null,
+  setDraft: (draft) => set({ draft }),
+  requestedTemplateId: null,
+  requestTemplate: (requestedTemplateId) => set({ requestedTemplateId }),
 }))

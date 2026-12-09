@@ -210,7 +210,7 @@
 .recording-row {
   width: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 78px 78px 48px 70px auto;
+  grid-template-columns: minmax(60px, 1fr) auto auto auto;
   gap: 10px;
   align-items: center;
   min-height: 42px;
@@ -230,6 +230,12 @@
 
 .recording-row.active {
   background: color-mix(in oklch, var(--accent) 8%, transparent);
+}
+
+.recording-meta {
+  color: var(--fg-2);
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 .recording-name {
@@ -866,4 +872,92 @@
   .template-variable-row {
     grid-template-columns: 1fr;
   }
+}
+
+/* Connected apps strip at the top of the Sockets view */
+.connected-apps {
+  margin: 12px 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg-1);
+  font-size: 12px;
+}
+.connected-apps.empty {
+  color: var(--fg-2);
+  line-height: 1.5;
+}
+.connected-apps.empty b {
+  color: var(--fg-0);
+}
+.connected-apps .link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.connected-apps ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.connected-apps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.connected-apps .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mock);
+  flex-shrink: 0;
+}
+.connected-apps code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-1);
+}
+.connected-apps .adapter {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--accent);
+  background: color-mix(in oklch, var(--accent) 12%, transparent);
+}
+.connected-apps .channels {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.connected-apps .dropped {
+  color: var(--warn);
+  font-size: 11px;
+}
+
+.socket-inspector-actions {
+  display: flex;
+  gap: 6px;
+  padding: 10px 14px 0;
+}
+
+.recording-hint {
+  font-size: 11.5px;
+  color: var(--fg-2);
+}
+.recording-hint b {
+  color: var(--fg-1);
+  font-weight: 600;
 }

@@ -2,7 +2,8 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import type { RecordedFrame, RecordingManifest } from '../types'
 import { useRecordingStore } from '../stores/useRecordingStore'
-import { Braces, Refresh, Send } from '../components/icons'
+import { Braces, Refresh, Send, Trash } from '../components/icons'
+import { useConfirm } from '../components/ConfirmDialog'
 import { SocketEventInspector } from '../components/SocketEventInspector'
 import { useNow } from '../hooks/useNow'
 import * as api from '../api'
@@ -11,7 +12,8 @@ import { showToast } from '../stores/useToastStore'
 import { errorMessage } from '../errors'
 
 export const RecordingsView = memo(function RecordingsView() {
-  const [name, setName] = useState('QA Recording')
+  // Empty uses a name with the start time, so recordings don't all share one.
+  const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [selectedId, setSelectedId] = useState('')
   const {
@@ -22,6 +24,7 @@ export const RecordingsView = memo(function RecordingsView() {
     loadRecordings,
     startRecording,
     stopRecording,
+    deleteRecording,
   } = useRecordingStore(useShallow(state => ({
     recordings: state.recordings,
     activeId: state.activeId,
@@ -30,7 +33,9 @@ export const RecordingsView = memo(function RecordingsView() {
     loadRecordings: state.loadRecordings,
     startRecording: state.startRecording,
     stopRecording: state.stopRecording,
+    deleteRecording: state.deleteRecording,
   })))
+  const confirm = useConfirm()
 
   const selectedRecording = selectedId ? recordings.find(item => item.id === selectedId) ?? null : null
   // An active recording's duration keeps counting.
@@ -42,7 +47,7 @@ export const RecordingsView = memo(function RecordingsView() {
 
   async function handleStart() {
     try {
-      await startRecording(name, description)
+      await startRecording(name.trim() || `Recording ${new Date().toLocaleString()}`, description)
       showToast('Recording started')
     } catch (err) {
       showToast(`Recording failed: ${errorMessage(err)}`, 'warn')
@@ -55,6 +60,23 @@ export const RecordingsView = memo(function RecordingsView() {
       showToast('Recording stopped')
     } catch (err) {
       showToast(`Stop failed: ${errorMessage(err)}`, 'warn')
+    }
+  }
+
+  async function handleDelete(item: RecordingManifest) {
+    const ok = await confirm({
+      title: 'Delete recording?',
+      message: <><code className="font-mono text-fg-0">{item.name}</code> and its captured frames will be removed from disk.</>,
+      confirmLabel: 'Delete',
+      danger: true,
+    })
+    if (!ok) return
+    try {
+      await deleteRecording(item.id)
+      if (selectedId === item.id) setSelectedId('')
+      showToast('Recording deleted')
+    } catch (err) {
+      showToast(`Delete failed: ${errorMessage(err)}`, 'warn')
     }
   }
 
@@ -78,11 +100,15 @@ export const RecordingsView = memo(function RecordingsView() {
 
       <div className="recording-body">
         <div className="recording-start-row">
-          <input className="input" value={name} onChange={e => setName(e.target.value)} placeholder="Recording name" />
-          <input className="input" value={description} onChange={e => setDescription(e.target.value)} placeholder="Description" />
+          <input className="input" value={name} onChange={e => setName(e.target.value)} placeholder="Name (defaults to the start time)" aria-label="Recording name" />
+          <input className="input" value={description} onChange={e => setDescription(e.target.value)} placeholder="Description" aria-label="Recording description" />
           <button type="button" className="btn primary" onClick={handleStart} disabled={!!activeId || loading}>
             <Send /> Start
           </button>
+        </div>
+        <div className="recording-hint">
+          Records what the real backend and the app exchange on channels set to <b>Real only</b> or <b>Real + fake</b>.
+          Channels set to Fake only have no real traffic to record.
         </div>
         {error && <div className="socket-error">{error}</div>}
 
@@ -110,13 +136,13 @@ export const RecordingsView = memo(function RecordingsView() {
                   }}
                 >
                   <span className="recording-name">{item.name}</span>
-                  <span>{item.channels.length} channels</span>
-                  <span>{events} events</span>
-                  <span>{Math.round(duration / 1000)}s</span>
+                  <span className="recording-meta">
+                    {item.channels.length} channels · {events} events · {Math.round(duration / 1000)}s
+                  </span>
                   <span className={item.stopped_at ? 'recording-state' : 'recording-state live'}>
                     {item.stopped_at ? 'Stopped' : 'Active'}
                   </span>
-                  {!item.stopped_at && (
+                  {!item.stopped_at ? (
                     <button
                       type="button"
                       className="btn small recording-stop"
@@ -126,6 +152,18 @@ export const RecordingsView = memo(function RecordingsView() {
                       }}
                     >
                       Stop
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn icon ghost danger"
+                      onClick={e => {
+                        e.stopPropagation()
+                        void handleDelete(item)
+                      }}
+                      aria-label={`Delete ${item.name}`}
+                    >
+                      <Trash size={14} />
                     </button>
                   )}
                 </div>
